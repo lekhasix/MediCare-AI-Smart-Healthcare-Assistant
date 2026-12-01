@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MediCare AI – Smart Health Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#2563EB;--primary-light:#3B82F6;--primary-dark:#1D4ED8;
+  --secondary:#10B981;--accent:#F59E0B;--danger:#EF4444;--purple:#8B5CF6;
+  --bg:#F0F4FF;--bg-card:#FFFFFF;--text-primary:#1E293B;--text-secondary:#64748B;
+  --text-muted:#94A3B8;--border:#E2E8F0;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.08);
+  --shadow:0 4px 16px rgba(37,99,235,.08),0 2px 6px rgba(0,0,0,.06);
+  --shadow-lg:0 10px 40px rgba(37,99,235,.12);
+  --radius:16px;--radius-sm:10px;--radius-lg:24px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;min-height:100vh}
+button{cursor:pointer;font-family:inherit}
+input,select,textarea{font-family:inherit}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes float1{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes float2{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.fade-in{animation:fadeIn .4s ease forwards}
+.slide-in{animation:slideIn .3s ease forwards}
+
+/* NAVBAR */
+.navbar{position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(255,255,255,.97);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:box-shadow .3s,border-color .3s}
+.navbar.scrolled{box-shadow:0 4px 24px rgba(37,99,235,.1);border-bottom-color:var(--border)}
+.navbar-inner{max-width:1280px;margin:0 auto;padding:0 24px;height:68px;display:flex;align-items:center;gap:8px}
+.navbar-logo{display:flex;align-items:center;gap:10px;cursor:pointer;flex-shrink:0;margin-right:12px}
+.logo-icon{font-size:28px}
+.logo-text{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.logo-primary{color:var(--primary)}
+.logo-ai{background:linear-gradient(135deg,var(--secondary),#059669);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.navbar-links{display:flex;align-items:center;gap:2px;flex:1}
+.nav-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;border:none;background:transparent;border-radius:var(--radius-sm);font-size:13.5px;font-weight:500;color:var(--text-secondary);transition:all .2s;white-space:nowrap}
+.nav-btn:hover{background:#EFF6FF;color:var(--primary)}
+.nav-btn.active{background:linear-gradient(135deg,#EFF6FF,#E0F2FE);color:var(--primary);font-weight:600}
+.nav-icon{font-size:16px}
+.navbar-emergency{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--danger);background:#FEF2F2;padding:6px 12px;border-radius:20px;flex-shrink:0;margin-left:auto}
+.emergency-dot{width:7px;height:7px;border-radius:50%;background:var(--danger);animation:pulse 1.5s infinite}
+.hamburger{display:none;flex-direction:column;gap:5px;padding:8px;background:none;border:none;cursor:pointer;margin-left:8px}
+.hamburger span{display:block;width:24px;height:2px;background:var(--text-primary);border-radius:2px;transition:all .3s}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.hamburger.open span:nth-child(2){opacity:0}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mobile-menu{display:none;flex-direction:column;padding:12px 16px 20px;gap:4px;background:white;border-top:1px solid var(--border)}
+.mobile-menu.open{display:flex}
+.mobile-nav-btn{display:flex;align-items:center;gap:12px;padding:12px 16px;border:none;background:transparent;border-radius:var(--radius-sm);font-size:15px;font-weight:500;color:var(--text-secondary);text-align:left;transition:all .2s}
+.mobile-nav-btn:hover{background:#EFF6FF;color:var(--primary)}
+.mobile-nav-btn.active{background:#EFF6FF;color:var(--primary);font-weight:600}
+.mobile-emergency{margin-top:8px;padding:12px 16px;font-size:14px;font-weight:600;color:var(--danger);background:#FEF2F2;border-radius:var(--radius-sm);text-align:center}
+@media(max-width:900px){.navbar-links{display:none}.navbar-emergency{display:none}.hamburger{display:flex;margin-left:auto}}
+@media(max-width:480px){.navbar-inner{padding:0 16px}.logo-text{font-size:17px}}
+
+/* PAGE CONTAINER */
+.page-container{max-width:1280px;margin:0 auto;padding:100px 40px 60px}
+.page-header{display:flex;align-items:center;gap:20px;margin-bottom:24px}
+.page-header-icon{font-size:40px;width:72px;height:72px;background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.page-header h1{font-size:30px;font-weight:800;color:var(--text-primary);letter-spacing:-.5px;margin-bottom:4px}
+.page-header p{font-size:15px;color:var(--text-secondary);line-height:1.5}
+@media(max-width:1024px){.page-container{padding:90px 24px 48px}}
+@media(max-width:640px){.page-container{padding:86px 16px 40px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+const SYMPTOMS = [
+  "Fever","Headache","Cough","Sore Throat","Fatigue","Nausea","Vomiting",
+  "Diarrhea","Chest Pain","Shortness of Breath","Back Pain","Joint Pain",
+  "Dizziness","Rash","Stomach Pain","Loss of Appetite","Runny Nose",
+  "Muscle Aches","Chills","Swollen Lymph Nodes","Blurred Vision","Ear Pain",
+  "Sneezing","Night Sweats","Weight Loss"
+];
+
+const CONDITIONS = [
+  {id:1,name:"Common Cold",icon:"🤧",match:["Runny Nose","Sore Throat","Cough","Sneezing","Fatigue","Headache"],min:2,severity:"mild",
+   desc:"A viral infection of the upper respiratory tract. Usually harmless and resolves within 7–10 days.",
+   guidance:["Rest as much as possible","Stay well hydrated — water, warm teas, and broths","Use OTC decongestants for symptom relief","Honey and lemon in warm water soothes a sore throat","Consult a doctor if symptoms persist beyond 10 days"],
+   care:"If fever rises above 103°F, difficulty breathing, or symptoms last more than 10 days."},
+  {id:2,name:"Influenza (Flu)",icon:"🤒",match:["Fever","Chills","Muscle Aches","Fatigue","Headache","Cough","Sore Throat"],min:3,severity:"moderate",
+   desc:"A contagious respiratory illness caused by influenza viruses. More intense than a common cold.",
+   guidance:["Rest at home and avoid contact with others","Take fever reducers like acetaminophen or ibuprofen","Drink plenty of fluids to prevent dehydration","Antiviral medications may be prescribed within 48 hours","Annual flu vaccination is recommended"],
+   care:"Difficulty breathing, persistent chest pain, confusion, severe vomiting, or high fever."},
+  {id:3,name:"Gastroenteritis",icon:"🤢",match:["Nausea","Vomiting","Diarrhea","Stomach Pain","Fever","Loss of Appetite"],min:2,severity:"moderate",
+   desc:"Inflammation of the stomach and intestines, often called 'stomach flu'.",
+   guidance:["Stay hydrated with small, frequent sips of clear fluids","Use oral rehydration solutions to replace electrolytes","Avoid dairy, fatty, or spicy foods","Follow the BRAT diet: Bananas, Rice, Applesauce, Toast","Most cases resolve within 1–3 days"],
+   care:"Signs of severe dehydration, blood in stool or vomit, or symptoms lasting more than 3 days."},
+  {id:4,name:"Tension Headache",icon:"😤",match:["Headache","Fatigue","Dizziness"],min:1,severity:"mild",
+   desc:"The most common headache type, often described as a tight band around the head.",
+   guidance:["Take OTC pain relievers like ibuprofen or acetaminophen","Apply a warm or cool compress to the neck/forehead","Practice relaxation techniques like deep breathing","Ensure adequate sleep and reduce screen time","Stay hydrated — dehydration is a common trigger"],
+   care:"Sudden severe 'thunderclap' headache, headache with fever/stiff neck, or persistent worsening headaches."},
+  {id:5,name:"Respiratory Infection",icon:"🫁",match:["Cough","Shortness of Breath","Chest Pain","Fever","Fatigue"],min:2,severity:"moderate",
+   desc:"An infection affecting the airways, ranging from bronchitis to pneumonia.",
+   guidance:["Rest and avoid strenuous activity","Use a humidifier to add moisture to the air","Stay well hydrated to thin mucus secretions","Avoid smoking and secondhand smoke","Seek medical evaluation for appropriate treatment"],
+   care:"Difficulty breathing at rest, coughing up blood, high fever, or bluish tint to lips."},
+  {id:6,name:"Allergic Reaction",icon:"🌿",match:["Rash","Sneezing","Runny Nose","Fatigue"],min:2,severity:"mild",
+   desc:"An immune response to allergens such as pollen, dust, pet dander, or certain foods.",
+   guidance:["Identify and avoid known allergens","Take antihistamines to reduce symptoms","Use nasal corticosteroid sprays for nasal symptoms","Keep windows closed during high pollen season","Consider allergy testing for persistent symptoms"],
+   care:"Severe reaction (anaphylaxis): throat swelling, difficulty breathing — call emergency services immediately."},
+  {id:7,name:"Dehydration",icon:"💧",match:["Dizziness","Fatigue","Headache","Loss of Appetite","Nausea"],min:2,severity:"moderate",
+   desc:"Occurs when fluid loss exceeds intake, affecting normal body functions.",
+   guidance:["Drink water consistently throughout the day","Sports drinks can help replace electrolytes","Eat water-rich foods like fruits and vegetables","Avoid caffeine and alcohol which increase fluid loss","Adults should aim for 8 glasses (2L) of water per day"],
+   care:"Extreme thirst, no urination for 8+ hours, rapid heartbeat, or confusion."},
+  {id:8,name:"Hypertension Risk",icon:"❤️",match:["Headache","Dizziness","Blurred Vision","Chest Pain","Shortness of Breath"],min:2,severity:"high",
+   desc:"High blood pressure increases risk of heart disease and stroke. Often has no symptoms until severe.",
+   guidance:["Reduce sodium intake to less than 2,300 mg per day","Maintain a healthy weight","Exercise regularly — 150 minutes of moderate activity per week","Limit alcohol consumption","Monitor blood pressure and take prescribed medications"],
+   care:"Severe headache, vision problems, chest pain — seek emergency care immediately."},
+  {id:9,name:"Musculoskeletal Strain",icon:"🦴",match:["Back Pain","Joint Pain","Muscle Aches","Fatigue"],min:1,severity:"mild",
+   desc:"Pain in muscles, ligaments, and tendons, often from overuse or injury.",
+   guidance:["Rest the affected area and avoid aggravating activities","Apply ice for 48–72 hours, then switch to heat","Take OTC anti-inflammatory medications","Gentle stretching when pain subsides","Consider physical therapy for persistent pain"],
+   care:"Sudden severe pain, numbness or tingling, swelling with bruising, or inability to bear weight."},
+  {id:10,name:"Viral Pharyngitis",icon:"👄",match:["Sore Throat","Fever","Swollen Lymph Nodes","Headache","Runny Nose"],min:2,severity:"mild",
+   desc:"Inflammation of the throat, most commonly caused by a viral infection.",
+   guidance:["Gargle with warm salt water several times a day","Use throat lozenges for temporary relief","Drink warm fluids like herbal tea with honey","Rest your voice and avoid irritants like smoke","Take OTC pain relievers to reduce fever and throat pain"],
+   care:"Severe difficulty swallowing, drooling, muffled voice, or symptoms not improving after 7 days."}
+];
+
+function analyzeSymptoms(selected){
+  if(!selected.length) return [];
+  return CONDITIONS
+    .map(c=>{
+      const matched=c.match.filter(s=>selected.includes(s));
+      return{...c,matchedCount:matched.length,matchedSymptoms:matched,score:matched.length/c.match.length};
+    })
+    .filter(c=>c.matchedCount>=c.min)
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,3);
+}
+
+const HEALTH_TIPS={
+  nutrition:[
+    {id:1,icon:"🥦",title:"Eat the Rainbow",tip:"Aim for 5 different colored fruits and vegetables daily for a wide range of vitamins, minerals, and antioxidants."},
+    {id:2,icon:"🥗",title:"Limit Processed Foods",tip:"Replace ultra-processed snacks with whole food alternatives. Processed foods often contain hidden sugars, sodium, and unhealthy trans fats."},
+    {id:3,icon:"🍽️",title:"Mind Your Portions",tip:"Use smaller plates to naturally control portion sizes. It takes about 20 minutes for your brain to register fullness."},
+    {id:4,icon:"🥑",title:"Healthy Fats Matter",tip:"Include omega-3 fatty acids from salmon, walnuts, and flaxseeds. These fats support brain health and reduce inflammation."},
+    {id:5,icon:"🥘",title:"Meal Prep Sundays",tip:"Prepare healthy meals in advance to avoid reaching for unhealthy options during busy weekdays. Batch cooking saves time and money."},
+    {id:6,icon:"🌾",title:"Fiber is Your Friend",tip:"Aim for 25–38g of fiber daily from whole grains, legumes, fruits, and vegetables to support digestive health and steady blood sugar."}
+  ],
+  exercise:[
+    {id:1,icon:"🚶",title:"Move Every Hour",tip:"Set a reminder to stand and walk for 2 minutes every hour. Prolonged sitting increases risk of cardiovascular disease."},
+    {id:2,icon:"🏃",title:"150 Minutes Weekly",tip:"The WHO recommends at least 150 minutes of moderate aerobic activity per week — just 30 minutes on 5 days."},
+    {id:3,icon:"💪",title:"Strength Train Twice Weekly",tip:"Include resistance training at least 2 days per week to build muscle mass, strengthen bones, and boost metabolism."},
+    {id:4,icon:"👟",title:"Walking is Powerful",tip:"A 30-minute brisk walk can lower blood pressure, improve mood, and reduce risk of type 2 diabetes. No gym needed!"},
+    {id:5,icon:"🧘",title:"Stretch Daily",tip:"Spend 5–10 minutes stretching each morning to improve flexibility, reduce injury risk, and start your day energized."},
+    {id:6,icon:"⚽",title:"Find an Activity You Love",tip:"Exercise doesn't have to feel like a chore. Dance, swim, cycle, or play sports — the best workout is one you'll actually do."}
+  ],
+  sleep:[
+    {id:1,icon:"🌙",title:"Consistent Sleep Schedule",tip:"Go to bed and wake up at the same time every day — even on weekends. Consistency regulates your body's internal clock."},
+    {id:2,icon:"🛏️",title:"Create a Sleep Sanctuary",tip:"Keep your bedroom cool (65–68°F), dark, and quiet. Use blackout curtains and white noise if needed."},
+    {id:3,icon:"📵",title:"Screen-Free Wind Down",tip:"Avoid screens for at least one hour before bed. Blue light suppresses melatonin and delays sleep onset."},
+    {id:4,icon:"☕",title:"Limit Caffeine After 2 PM",tip:"Caffeine has a half-life of 5–6 hours. An afternoon coffee can still be affecting your sleep at midnight."},
+    {id:5,icon:"⏰",title:"7–9 Hours is the Sweet Spot",tip:"Adults need 7–9 hours of sleep per night. Chronic sleep deprivation is linked to obesity, diabetes, and cardiovascular disease."},
+    {id:6,icon:"📖",title:"Wind-Down Routine",tip:"Create a 30-minute pre-sleep routine: gentle stretching, reading, or meditation to signal your brain it's time to sleep."}
+  ],
+  hydration:[
+    {id:1,icon:"💧",title:"Start Your Day with Water",tip:"Drink a full glass of water first thing in the morning to rehydrate after sleep and kickstart your metabolism."},
+    {id:2,icon:"🥤",title:"8×8 Rule",tip:"Aim for eight 8-oz glasses (about 2 liters) of water daily. Individual needs vary based on body size and activity level."},
+    {id:3,icon:"🍋",title:"Infuse for Flavor",tip:"Add slices of lemon, cucumber, mint, or berries to your water for natural flavor without added sugars."},
+    {id:4,icon:"⚠️",title:"Thirst Means You're Dehydrated",tip:"By the time you feel thirsty, you're already mildly dehydrated. Drink consistently throughout the day."},
+    {id:5,icon:"🔬",title:"Monitor Urine Color",tip:"Pale yellow urine indicates good hydration. Dark yellow or amber urine is a sign to drink more water immediately."},
+    {id:6,icon:"🍉",title:"Hydrating Foods Count",tip:"Cucumbers, watermelon, strawberries, and celery are over 90% water. Eating these contributes to your daily fluid intake."}
+  ]
+};
+
+const DOCTORS=[
+  {id:1,name:"Dr. Sarah Mitchell",specialty:"General Physician",avatar:"👩‍⚕️",available:true},
+  {id:2,name:"Dr. James Anderson",specialty:"Cardiologist",avatar:"👨‍⚕️",available:true},
+  {id:3,name:"Dr. Priya Sharma",specialty:"Dermatologist",avatar:"👩‍⚕️",available:true},
+  {id:4,name:"Dr. Michael Torres",specialty:"Orthopedic Surgeon",avatar:"👨‍⚕️",available:false},
+  {id:5,name:"Dr. Emily Chen",specialty:"Neurologist",avatar:"👩‍⚕️",available:true},
+  {id:6,name:"Dr. Robert Williams",specialty:"Pulmonologist",avatar:"👨‍⚕️",available:true},
+  {id:7,name:"Dr. Aisha Patel",specialty:"Endocrinologist",avatar:"👩‍⚕️",available:true},
+  {id:8,name:"Dr. David Kim",specialty:"Gastroenterologist",avatar:"👨‍⚕️",available:false}
+];
+
+const TIME_SLOTS=["9:00 AM","9:30 AM","10:00 AM","10:30 AM","11:00 AM","11:30 AM","12:00 PM","2:00 PM","2:30 PM","3:00 PM","3:30 PM","4:00 PM","4:30 PM"];
+const QUOTES=[
+  {quote:"Take care of your body. It's the only place you have to live.",author:"Jim Rohn"},
+  {quote:"The greatest wealth is health.",author:"Virgil"},
+  {quote:"An apple a day keeps the doctor away.",author:"Proverb"},
+  {quote:"Let food be thy medicine and medicine be thy food.",author:"Hippocrates"},
+  {quote:"A healthy outside starts from the inside.",author:"Robert Urich"},
+  {quote:"Health is not valued until sickness comes.",author:"Thomas Fuller"},
+  {quote:"To keep the body in good health is a duty.",author:"Buddha"}
+];
+
+const SEV_CONFIG={
+  mild:{label:"Mild",color:"#10B981",bg:"#F0FDF4",border:"#BBF7D0"},
+  moderate:{label:"Moderate",color:"#F59E0B",bg:"#FFFBEB",border:"#FDE68A"},
+  high:{label:"High",color:"#EF4444",bg:"#FEF2F2",border:"#FECACA"}
+};
+
+function formatTime(t){
+  if(!t)return'';
+  const[h,m]=t.split(':');const hour=parseInt(h);
+  return`${hour%12||12}:${m} ${hour>=12?'PM':'AM'}`;
+}
+function formatDate(str){
+  if(!str)return'';
+  const d=new Date(str+'T00:00:00');
+  return d.toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+}
+function todayStr(){return new Date().toISOString().split('T')[0];}
+
+
+// ═══════════════════════════════════════
+// NAVBAR
+// ═══════════════════════════════════════
+const NAV_ITEMS=[
+  {id:'home',label:'Home',icon:'🏠'},
+  {id:'symptoms',label:'Symptoms',icon:'🩺'},
+  {id:'bmi',label:'BMI',icon:'⚖️'},
+  {id:'tips',label:'Health Tips',icon:'💡'},
+  {id:'reminder',label:'Reminders',icon:'💊'},
+  {id:'appointment',label:'Appointments',icon:'📅'}
+];
+
+function Navbar({activePage,setActivePage}){
+  const[scrolled,setScrolled]=React.useState(false);
+  const[menuOpen,setMenuOpen]=React.useState(false);
+  React.useEffect(()=>{
+    const fn=()=>setScrolled(window.scrollY>10);
+    window.addEventListener('scroll',fn);return()=>window.removeEventListener('scroll',fn);
+  },[]);
+  const nav=id=>{setActivePage(id);setMenuOpen(false);window.scrollTo({top:0,behavior:'smooth'});};
+  return(
+    <header className={`navbar${scrolled?' scrolled':''}`}>
+      <div className="navbar-inner">
+        <div className="navbar-logo" onClick={()=>nav('home')}>
+          <span className="logo-icon">🏥</span>
+          <span className="logo-text">
+            <span className="logo-primary">MediCare</span>
+            <span className="logo-ai"> AI</span>
+          </span>
+        </div>
+        <nav className="navbar-links">
+          {NAV_ITEMS.map(item=>(
+            <button key={item.id} className={`nav-btn${activePage===item.id?' active':''}`} onClick={()=>nav(item.id)}>
+              <span className="nav-icon">{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="navbar-emergency"><span className="emergency-dot"></span>Emergency: 911</div>
+        <button className={`hamburger${menuOpen?' open':''}`} onClick={()=>setMenuOpen(!menuOpen)}>
+          <span/><span/><span/>
+        </button>
+      </div>
+      <div className={`mobile-menu${menuOpen?' open':''}`}>
+        {NAV_ITEMS.map(item=>(
+          <button key={item.id} className={`mobile-nav-btn${activePage===item.id?' active':''}`} onClick={()=>nav(item.id)}>
+            <span>{item.icon}</span><span>{item.label}</span>
+          </button>
+        ))}
+        <div className="mobile-emergency">🚨 Emergency: 911</div>
+      </div>
+    </header>
+  );
+}
+
+
+// ═══════════════════════════════════════
+// HOME PAGE
+// ═══════════════════════════════════════
+const HOME_STYLES=`
+.home{padding-top:68px}
+.hero{min-height:88vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:48px;max-width:1280px;margin:0 auto;padding:60px 40px}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#EFF6FF,#E0F2FE);border:1px solid #BFDBFE;color:var(--primary);font-size:13px;font-weight:600;padding:6px 14px;border-radius:20px;margin-bottom:24px}
+.badge-dot{width:7px;height:7px;border-radius:50%;background:var(--secondary);animation:pulse 1.5s infinite}
+.hero-title{font-size:clamp(38px,5vw,62px);font-weight:800;line-height:1.1;letter-spacing:-1.5px;margin-bottom:20px}
+.gradient-text{background:linear-gradient(135deg,var(--primary),var(--secondary));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-subtitle{font-size:17px;color:var(--text-secondary);line-height:1.7;max-width:480px;margin-bottom:32px}
+.hero-actions{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+.btn-primary{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:white;border:none;padding:14px 28px;border-radius:var(--radius-sm);font-size:15px;font-weight:600;box-shadow:0 4px 16px rgba(37,99,235,.3);transition:all .25s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(37,99,235,.4)}
+.btn-secondary{background:white;color:var(--primary);border:2px solid var(--primary);padding:14px 28px;border-radius:var(--radius-sm);font-size:15px;font-weight:600;transition:all .25s}
+.btn-secondary:hover{background:#EFF6FF;transform:translateY(-2px)}
+.hero-trust{display:flex;gap:20px;flex-wrap:wrap}
+.hero-trust span{font-size:13px;color:var(--text-secondary);font-weight:500}
+.hero-visual{display:flex;justify-content:center;align-items:center}
+.hero-card-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;max-width:400px}
+.floating-card{background:white;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+.card-pulse{animation:float1 4s ease-in-out infinite}
+.card-bmi{animation:float2 4s ease-in-out infinite .5s}
+.card-water{animation:float1 4s ease-in-out infinite 1s}
+.card-steps{animation:float2 4s ease-in-out infinite 1.5s}
+.fc-icon{font-size:28px}
+.fc-label{font-size:11px;color:var(--text-muted);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.fc-value{font-size:22px;font-weight:700;color:var(--text-primary)}
+.fc-value span{font-size:13px;font-weight:400;color:var(--text-muted)}
+.fc-normal{color:var(--secondary)!important;font-size:18px!important}
+.water-bar{height:6px;background:#E0F2FE;border-radius:3px;overflow:hidden}
+.water-fill{height:100%;background:linear-gradient(90deg,var(--primary-light),var(--secondary));border-radius:3px;width:75%}
+.stats-section{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;max-width:1280px;margin:0 auto 48px;padding:0 40px}
+.stat-card{background:white;border-radius:var(--radius);padding:28px 24px;text-align:center;box-shadow:var(--shadow-sm);border:1px solid var(--border);transition:transform .25s,box-shadow .25s}
+.stat-card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.stat-icon{font-size:36px;display:block;margin-bottom:12px}
+.stat-label{font-size:13px;color:var(--text-secondary);font-weight:500}
+.quote-section{max-width:1280px;margin:0 auto 48px;padding:0 40px}
+.quote-card{background:linear-gradient(135deg,#EFF6FF,#E0F2FE);border:1px solid #BFDBFE;border-radius:var(--radius-lg);padding:40px 48px;text-align:center}
+.quote-mark{font-size:72px;line-height:.5;color:var(--primary);opacity:.15;display:block;margin-bottom:16px;font-family:Georgia,serif}
+.quote-text{font-size:20px;font-style:italic;color:var(--text-primary);line-height:1.6;font-weight:500;max-width:600px;margin:0 auto 16px}
+.quote-author{font-size:14px;color:var(--primary);font-weight:600}
+.features-section{max-width:1280px;margin:0 auto 48px;padding:0 40px}
+.section-header{text-align:center;margin-bottom:40px}
+.section-header h2{font-size:34px;font-weight:800;color:var(--text-primary);letter-spacing:-.5px;margin-bottom:8px}
+.section-header p{font-size:16px;color:var(--text-secondary)}
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.feature-card{background:white;border-radius:var(--radius);padding:32px 28px;box-shadow:var(--shadow-sm);border:1px solid var(--border);transition:transform .25s,box-shadow .25s;display:flex;flex-direction:column;gap:12px;cursor:pointer}
+.feature-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg)}
+.feature-icon-wrap{width:60px;height:60px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center}
+.feature-icon{font-size:30px}
+.feature-title{font-size:18px;font-weight:700;color:var(--text-primary)}
+.feature-desc{font-size:14px;color:var(--text-secondary);line-height:1.6;flex:1}
+.feature-btn{align-self:flex-start;background:none;border:none;font-size:14px;font-weight:600;padding:0;margin-top:4px;cursor:pointer}
+.feature-btn:hover{text-decoration:underline}
+.alert-banner{max-width:1280px;margin:0 auto 40px;padding:0 40px}
+.alert-inner{background:linear-gradient(135deg,#FEF3C7,#FFFBEB);border:1px solid #FDE68A;border-radius:var(--radius);padding:20px 28px;display:flex;align-items:center;gap:16px}
+.alert-icon{font-size:24px;flex-shrink:0}
+.alert-text{font-size:13.5px;color:var(--text-primary);line-height:1.5;flex:1}
+.alert-text strong{color:#92400E}
+.alert-btn{flex-shrink:0;background:var(--danger);color:white;text-decoration:none;padding:10px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:600}
+.home-footer{text-align:center;padding:32px 40px;border-top:1px solid var(--border);background:white}
+.footer-logo{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;margin-bottom:8px}
+.home-footer p{font-size:13px;color:var(--text-muted)}
+@media(max-width:1024px){
+  .hero{grid-template-columns:1fr;padding:48px 24px;min-height:auto}
+  .hero-visual{order:-1}
+  .stats-section{grid-template-columns:repeat(2,1fr);padding:0 24px}
+  .features-grid{grid-template-columns:repeat(2,1fr)}
+  .quote-section,.features-section,.alert-banner{padding:0 24px}
+}
+@media(max-width:640px){
+  .hero{padding:32px 16px}
+  .stats-section{grid-template-columns:repeat(2,1fr);padding:0 16px}
+  .features-grid{grid-template-columns:1fr;padding:0 16px}
+  .hero-card-grid{max-width:300px}
+  .quote-section,.features-section,.alert-banner{padding:0 16px}
+  .hero-title{font-size:34px}
+  .quote-card{padding:28px 20px}
+  .alert-inner{flex-direction:column;text-align:center}
+}
+`;
+
+const FEATURES=[
+  {id:'symptoms',icon:'🩺',title:'Symptom Checker',desc:'Select symptoms and get AI-powered health insights instantly.',color:'#EFF6FF',border:'#BFDBFE',btnColor:'#2563EB'},
+  {id:'bmi',icon:'⚖️',title:'BMI Calculator',desc:'Calculate your Body Mass Index and understand what it means.',color:'#F0FDF4',border:'#BBF7D0',btnColor:'#10B981'},
+  {id:'tips',icon:'💡',title:'Daily Health Tips',desc:'Expert tips for nutrition, exercise, sleep, and hydration.',color:'#FFFBEB',border:'#FDE68A',btnColor:'#F59E0B'},
+  {id:'reminder',icon:'💊',title:'Medicine Reminder',desc:'Set reminders for your medications so you never miss a dose.',color:'#F5F3FF',border:'#DDD6FE',btnColor:'#8B5CF6'},
+  {id:'appointment',icon:'📅',title:'Book Appointment',desc:'Schedule consultations with top specialists at your convenience.',color:'#FFF1F2',border:'#FECDD3',btnColor:'#EF4444'},
+];
+
+function Home({setActivePage}){
+  const q=QUOTES[new Date().getDay()%QUOTES.length];
+  return(
+    <div className="home">
+      <style>{HOME_STYLES}</style>
+      <section className="hero">
+        <div className="hero-content fade-in">
+          <div className="hero-badge"><span className="badge-dot"></span>AI-Powered Health Assistant</div>
+          <h1 className="hero-title">Your Smart<br/><span className="gradient-text">Health Companion</span></h1>
+          <p className="hero-subtitle">Check symptoms, track your BMI, get daily health tips, manage medicine reminders, and book doctor appointments — all in one place, free and private.</p>
+          <div className="hero-actions">
+            <button className="btn-primary" onClick={()=>setActivePage('symptoms')}>Check Symptoms <span>→</span></button>
+            <button className="btn-secondary" onClick={()=>setActivePage('appointment')}>Book Appointment</button>
+          </div>
+          <div className="hero-trust">
+            <span>✅ No login required</span>
+            <span>🔒 100% private</span>
+            <span>⚡ Instant results</span>
+          </div>
+        </div>
+        <div className="hero-visual fade-in">
+          <div className="hero-card-grid">
+            <div className="floating-card card-pulse">
+              <span className="fc-icon">❤️</span>
+              <div><div className="fc-label">Heart Rate</div><div className="fc-value">72 <span>bpm</span></div></div>
+            </div>
+            <div className="floating-card card-bmi">
+              <span className="fc-icon">⚖️</span>
+              <div><div className="fc-label">BMI Status</div><div className="fc-value fc-normal">Normal</div></div>
+            </div>
+            <div className="floating-card card-water">
+              <span className="fc-icon">💧</span>
+              <div><div className="fc-label">Hydration</div><div className="fc-value">6/8 <span>glasses</span></div></div>
+              <div className="water-bar"><div className="water-fill"></div></div>
+            </div>
+            <div className="floating-card card-steps">
+              <span className="fc-icon">👟</span>
+              <div><div className="fc-label">Steps Today</div><div className="fc-value">7,432</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="stats-section fade-in">
+        {[{icon:'🩺',label:'Symptoms Checked',value:'10K+',color:'#2563EB'},
+          {icon:'👨‍⚕️',label:'Doctors Available',value:'8',color:'#10B981'},
+          {icon:'💊',label:'Reminders Set',value:'24/7',color:'#8B5CF6'},
+          {icon:'📅',label:'Appointments',value:'500+',color:'#F59E0B'}].map((s,i)=>(
+          <div key={i} className="stat-card">
+            <span className="stat-icon">{s.icon}</span>
+            <div style={{fontSize:'30px',fontWeight:'800',color:s.color,lineHeight:'1',marginBottom:'6px'}}>{s.value}</div>
+            <div className="stat-label">{s.label}</div>
+          </div>
+        ))}
+      </section>
+
+      <section className="quote-section fade-in">
+        <div className="quote-card">
+          <span className="quote-mark">"</span>
+          <p className="quote-text">{q.quote}</p>
+          <p className="quote-author">— {q.author}</p>
+        </div>
+      </section>
+
+      <section className="features-section">
+        <div className="section-header fade-in">
+          <h2>Everything You Need</h2>
+          <p>Comprehensive health tools designed for modern life</p>
+        </div>
+        <div className="features-grid">
+          {FEATURES.map((f,i)=>(
+            <div key={f.id} className="feature-card fade-in" style={{animationDelay:`${i*.07}s`}} onClick={()=>setActivePage(f.id)}>
+              <div className="feature-icon-wrap" style={{background:f.color,border:`1px solid ${f.border}`}}>
+                <span className="feature-icon">{f.icon}</span>
+              </div>
+              <h3 className="feature-title">{f.title}</h3>
+              <p className="feature-desc">{f.desc}</p>
+              <span className="feature-btn" style={{color:f.btnColor}}>Get Started →</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="alert-banner fade-in">
+        <div className="alert-inner">
+          <span className="alert-icon">⚠️</span>
+          <div className="alert-text"><strong>Important Disclaimer:</strong> MediCare AI provides general health information only and is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider for medical concerns.</div>
+          <a href="tel:911" className="alert-btn">🚨 Call 911</a>
+        </div>
+      </section>
+
+      <footer className="home-footer">
+        <div className="footer-logo"><span>🏥</span><span><strong>MediCare AI</strong> – Smart Health Assistant</span></div>
+        <p>© 2024 MediCare AI. For educational purposes only.</p>
+      </footer>
+    </div>
+  );
+}
+
+
+// ═══════════════════════════════════════
+// SYMPTOM CHECKER
+// ═══════════════════════════════════════
+const SC_STYLES=`
+.sc-disclaimer{display:flex;align-items:center;gap:10px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:var(--radius-sm);padding:12px 18px;font-size:13.5px;color:#1D4ED8;margin-bottom:32px;line-height:1.5}
+.sc-layout{display:grid;grid-template-columns:1fr;gap:28px}
+.sc-layout--results{grid-template-columns:1fr 1fr}
+.sc-panel{background:white;border-radius:var(--radius-lg);padding:32px;box-shadow:var(--shadow);border:1px solid var(--border)}
+.sc-panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.sc-panel-header h2{font-size:20px;font-weight:700;color:var(--text-primary)}
+.selected-badge{background:var(--primary);color:white;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px}
+.sc-search{position:relative;margin-bottom:20px}
+.sc-search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none}
+.sc-search input{width:100%;padding:12px 14px 12px 42px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;color:var(--text-primary);outline:none;transition:border-color .2s;background:var(--bg)}
+.sc-search input:focus{border-color:var(--primary);background:white}
+.symptom-grid{display:flex;flex-wrap:wrap;gap:8px;max-height:280px;overflow-y:auto;padding-right:4px;margin-bottom:20px}
+.symptom-chip{padding:8px 16px;border:1.5px solid var(--border);border-radius:20px;background:white;font-size:13px;font-weight:500;color:var(--text-secondary);transition:all .2s;white-space:nowrap}
+.symptom-chip:hover{border-color:var(--primary-light);color:var(--primary);background:#EFF6FF}
+.symptom-chip.sel{background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-color:var(--primary);color:white;font-weight:600;box-shadow:0 2px 8px rgba(37,99,235,.25)}
+.selected-tags{margin-bottom:20px}
+.sel-tags-label{font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:block}
+.tags-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:#EFF6FF;border:1px solid #BFDBFE;color:var(--primary);font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;cursor:pointer}
+.tag:hover{background:#DBEAFE}
+.sc-actions{display:flex;gap:12px}
+.analyze-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:white;border:none;padding:14px 24px;border-radius:var(--radius-sm);font-size:15px;font-weight:600;box-shadow:0 4px 16px rgba(37,99,235,.3);transition:all .25s}
+.analyze-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 24px rgba(37,99,235,.4)}
+.analyze-btn:disabled{opacity:.5;cursor:not-allowed}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+.reset-btn{background:white;border:1.5px solid var(--border);color:var(--text-secondary);padding:14px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;transition:all .2s}
+.reset-btn:hover{border-color:var(--danger);color:var(--danger)}
+.sc-results{display:flex;flex-direction:column;gap:20px}
+.results-header{display:flex;align-items:center;justify-content:space-between}
+.results-header h2{font-size:20px;font-weight:700;color:var(--text-primary)}
+.results-count{background:var(--secondary);color:white;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px}
+.results-note{font-size:14px;color:var(--text-secondary);line-height:1.5}
+.result-card{background:white;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm);border:1px solid var(--border);animation:fadeIn .4s ease forwards}
+.result-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.result-icon-name{display:flex;align-items:center;gap:12px}
+.result-icon{font-size:36px}
+.result-name{font-size:17px;font-weight:700;color:var(--text-primary);margin-bottom:2px}
+.result-match{font-size:12px;color:var(--text-muted)}
+.sev-badge{font-size:11px;font-weight:700;padding:5px 10px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.match-bar-wrap{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.match-bar{flex:1;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+.match-fill{height:100%;border-radius:3px}
+.match-bar-wrap span{font-size:12px;font-weight:600;color:var(--text-secondary);min-width:44px}
+.result-desc{font-size:14px;color:var(--text-secondary);line-height:1.6;margin-bottom:14px}
+.matched-symptoms{margin-bottom:14px}
+.matched-label{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:block}
+.matched-tags{display:flex;flex-wrap:wrap;gap:5px}
+.matched-tag{background:#F0FDF4;border:1px solid #BBF7D0;color:#059669;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px}
+.guidance-section{margin-bottom:14px}
+.guidance-section h4{font-size:13px;font-weight:700;color:var(--text-primary);margin-bottom:8px}
+.guidance-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.guidance-list li{font-size:13px;color:var(--text-secondary);padding-left:18px;position:relative;line-height:1.5}
+.guidance-list li::before{content:'→';position:absolute;left:0;color:var(--primary);font-weight:700}
+.seek-care{border-radius:var(--radius-sm);padding:12px 16px}
+.seek-care p{font-size:13px;color:var(--text-secondary);margin-top:4px;line-height:1.5}
+.no-match{background:white;border-radius:var(--radius);padding:36px;text-align:center;box-shadow:var(--shadow-sm);border:1px solid var(--border)}
+.no-match-icon{font-size:48px;display:block;margin-bottom:16px}
+.no-match h3{font-size:18px;font-weight:700;color:var(--text-primary);margin-bottom:10px}
+.no-match p{font-size:14px;color:var(--text-secondary);line-height:1.6;margin-bottom:20px}
+.no-match-tips{background:#F8FAFC;border-radius:var(--radius-sm);padding:16px 20px;text-align:left}
+.no-match-tips strong{font-size:14px;color:var(--text-primary);display:block;margin-bottom:8px}
+.no-match-tips ul{list-style:disc;padding-left:20px}
+.no-match-tips li{font-size:13px;color:var(--text-secondary);margin-bottom:4px}
+.emergency-cta{background:linear-gradient(135deg,#FEF2F2,#FFF1F2);border:1px solid #FECACA;border-radius:var(--radius);padding:20px 24px;display:flex;align-items:center;gap:14px}
+.emergency-cta>span{font-size:28px;flex-shrink:0}
+.emergency-cta>div{flex:1}
+.emergency-cta strong{font-size:14px;color:#991B1B;display:block;margin-bottom:2px}
+.emergency-cta p{font-size:13px;color:#B91C1C;line-height:1.4}
+.emergency-call-btn{flex-shrink:0;background:var(--danger);color:white;text-decoration:none;padding:10px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:700}
+@media(max-width:1024px){.sc-layout--results{grid-template-columns:1fr}}
+@media(max-width:640px){.sc-panel{padding:20px}.result-card{padding:18px}.result-card-top{flex-direction:column}}
+`;
+
+function SymptomChecker(){
+  const[selected,setSelected]=React.useState([]);
+  const[results,setResults]=React.useState(null);
+  const[loading,setLoading]=React.useState(false);
+  const[search,setSearch]=React.useState('');
+  const[analyzed,setAnalyzed]=React.useState(false);
+
+  const filtered=SYMPTOMS.filter(s=>s.toLowerCase().includes(search.toLowerCase()));
+
+  const toggle=sym=>{
+    setSelected(p=>p.includes(sym)?p.filter(x=>x!==sym):[...p,sym]);
+    setResults(null);setAnalyzed(false);
+  };
+
+  const analyze=()=>{
+    if(!selected.length)return;
+    setLoading(true);
+    setTimeout(()=>{setResults(analyzeSymptoms(selected));setLoading(false);setAnalyzed(true);},1200);
+  };
+
+  const reset=()=>{setSelected([]);setResults(null);setAnalyzed(false);setSearch('');};
+
+  return(
+    <div className="page-container">
+      <style>{SC_STYLES}</style>
+      <div className="page-header fade-in">
+        <div className="page-header-icon">🩺</div>
+        <div><h1>Symptom Checker</h1><p>Select your symptoms to receive personalized health information and guidance.</p></div>
+      </div>
+      <div className="sc-disclaimer fade-in"><span>ℹ️</span><span>This tool provides general health information only — not medical diagnosis. Always consult a doctor for proper evaluation.</span></div>
+      <div className={`sc-layout${analyzed?' sc-layout--results':''}`}>
+        <div className="sc-panel fade-in">
+          <div className="sc-panel-header">
+            <h2>Select Your Symptoms</h2>
+            <span className="selected-badge">{selected.length} selected</span>
+          </div>
+          <div className="sc-search">
+            <span className="sc-search-icon">🔍</span>
+            <input type="text" placeholder="Search symptoms..." value={search} onChange={e=>setSearch(e.target.value)}/>
+          </div>
+          <div className="symptom-grid">
+            {filtered.map(sym=>(
+              <button key={sym} className={`symptom-chip${selected.includes(sym)?' sel':''}`} onClick={()=>toggle(sym)}>
+                {selected.includes(sym)?'✓ ':''}{sym}
+              </button>
+            ))}
+            {!filtered.length&&<p style={{color:'var(--text-muted)',fontSize:'14px',padding:'12px 0'}}>No symptoms match your search.</p>}
+          </div>
+          {selected.length>0&&(
+            <div className="selected-tags">
+              <span className="sel-tags-label">Selected:</span>
+              <div className="tags-wrap">{selected.map(s=><span key={s} className="tag" onClick={()=>toggle(s)}>{s} ✕</span>)}</div>
+            </div>
+          )}
+          <div className="sc-actions">
+            <button className="analyze-btn" onClick={analyze} disabled={!selected.length||loading}>
+              {loading?<><span className="spinner"></span> Analyzing...</>:<>🔬 Analyze Symptoms</>}
+            </button>
+            {selected.length>0&&<button className="reset-btn" onClick={reset}>Reset</button>}
+          </div>
+        </div>
+
+        {analyzed&&(
+          <div className="sc-results fade-in">
+            {results&&results.length>0?(
+              <>
+                <div className="results-header">
+                  <h2>Analysis Results</h2>
+                  <span className="results-count">{results.length} condition{results.length>1?'s':''} found</span>
+                </div>
+                <p className="results-note">Based on <strong>{selected.length} symptom{selected.length>1?'s':''}</strong>, here are the most likely related conditions:</p>
+                <div className="results-list">
+                  {results.map((r,i)=>{
+                    const sev=SEV_CONFIG[r.severity];
+                    return(
+                      <div key={r.id} className="result-card" style={{animationDelay:`${i*.1}s`}}>
+                        <div className="result-card-top">
+                          <div className="result-icon-name">
+                            <span className="result-icon">{r.icon}</span>
+                            <div>
+                              <h3 className="result-name">{r.name}</h3>
+                              <div className="result-match">{r.matchedCount}/{r.match.length} symptoms matched</div>
+                            </div>
+                          </div>
+                          <span className="sev-badge" style={{color:sev.color,background:sev.bg,border:`1px solid ${sev.border}`}}>{sev.label} Concern</span>
+                        </div>
+                        <div className="match-bar-wrap">
+                          <div className="match-bar"><div className="match-fill" style={{width:`${r.score*100}%`,background:sev.color}}></div></div>
+                          <span>{Math.round(r.score*100)}% match</span>
+                        </div>
+                        <p className="result-desc">{r.desc}</p>
+                        <div className="matched-symptoms">
+                          <span className="matched-label">Matched symptoms:</span>
+                          <div className="matched-tags">{r.matchedSymptoms.map(s=><span key={s} className="matched-tag">{s}</span>)}</div>
+                        </div>
+                        <div className="guidance-section">
+                          <h4>💡 Recommended Actions</h4>
+                          <ul className="guidance-list">{r.guidance.map((g,j)=><li key={j}>{g}</li>)}</ul>
+                        </div>
+                        <div className="seek-care" style={{background:sev.bg,border:`1px solid ${sev.border}`}}>
+                          <strong style={{color:sev.color}}>🏥 When to Seek Care:</strong>
+                          <p>{r.care}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            ):(
+              <div className="no-match">
+                <span className="no-match-icon">🔍</span>
+                <h3>No specific conditions identified</h3>
+                <p>Your combination of symptoms doesn't closely match patterns in our database. Please consult a healthcare provider for proper evaluation.</p>
+                <div className="no-match-tips">
+                  <strong>General advice:</strong>
+                  <ul><li>Rest and stay hydrated</li><li>Monitor symptoms over the next 24–48 hours</li><li>If symptoms worsen, seek medical attention promptly</li><li>Keep a record of when symptoms started</li></ul>
+                </div>
+              </div>
+            )}
+            <div className="emergency-cta">
+              <span>🚨</span>
+              <div>
+                <strong>Experiencing severe symptoms?</strong>
+                <p>Chest pain, difficulty breathing, loss of consciousness, or stroke symptoms — call emergency services immediately.</p>
+              </div>
+              <a href="tel:911" className="emergency-call-btn">Call 911</a>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+// ═══════════════════════════════════════
+// BMI CALCULATOR
+// ═══════════════════════════════════════
+const BMI_STYLES=`
+.bmi-layout{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.bmi-input-panel{background:white;border-radius:var(--radius-lg);padding:32px;box-shadow:var(--shadow);border:1px solid var(--border)}
+.bmi-input-panel h2{font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:20px}
+.unit-toggle{display:flex;background:var(--bg);border-radius:var(--radius-sm);padding:4px;margin-bottom:24px;gap:4px}
+.unit-btn{flex:1;padding:10px 12px;border:none;border-radius:7px;font-size:13px;font-weight:500;color:var(--text-secondary);background:transparent;transition:all .2s}
+.unit-btn.active{background:white;color:var(--primary);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.bmi-form{display:flex;flex-direction:column;gap:16px;margin-bottom:28px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:13px;font-weight:600;color:var(--text-secondary)}
+.required{color:var(--danger)}
+.form-group input,.form-group select{padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:15px;color:var(--text-primary);background:var(--bg);outline:none;transition:border-color .2s,background .2s;width:100%}
+.form-group input:focus,.form-group select:focus{border-color:var(--secondary);background:white}
+.calc-btn{background:linear-gradient(135deg,var(--secondary),#059669);color:white;border:none;padding:14px;border-radius:var(--radius-sm);font-size:15px;font-weight:600;box-shadow:0 4px 16px rgba(16,185,129,.3);transition:all .25s;width:100%}
+.calc-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,185,129,.4)}
+.reset-btn-bmi{background:white;border:1.5px solid var(--border);color:var(--text-secondary);padding:12px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;width:100%;transition:all .2s}
+.reset-btn-bmi:hover{border-color:var(--danger);color:var(--danger)}
+.bmi-scale-ref h3{font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px}
+.scale-list{display:flex;flex-direction:column;gap:6px}
+.scale-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-sm);transition:background .2s}
+.scale-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.scale-label{flex:1;font-size:13px;font-weight:500;color:var(--text-primary)}
+.scale-range{font-size:12px;color:var(--text-muted)}
+.bmi-result-panel{position:sticky;top:88px}
+.result-content{display:flex;flex-direction:column;gap:20px}
+.gauge-wrap{background:white;border-radius:var(--radius-lg);padding:28px 24px;box-shadow:var(--shadow);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center}
+.gauge{position:relative;width:220px;text-align:center}
+.gauge-svg{width:100%}
+.gauge-value{font-size:48px;font-weight:800;letter-spacing:-1px;line-height:1;margin-top:-8px}
+.gauge-label{text-align:center;font-size:13px;font-weight:600;color:var(--text-muted);margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.category-card{border-radius:var(--radius);padding:20px 24px;display:flex;flex-direction:column;gap:10px}
+.category-badge{display:inline-block;color:white;font-size:14px;font-weight:700;padding:5px 14px;border-radius:20px;align-self:flex-start}
+.category-desc{font-size:14px;color:var(--text-secondary);line-height:1.6}
+.healthy-range{background:white;border-radius:var(--radius);padding:16px 20px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow-sm);border:1px solid var(--border)}
+.healthy-range strong{font-size:14px;color:var(--text-primary);display:block;margin-bottom:2px}
+.healthy-range p{font-size:13px;color:var(--text-secondary)}
+.bmi-tips-card{background:white;border-radius:var(--radius);padding:20px 24px;box-shadow:var(--shadow-sm);border:1px solid var(--border)}
+.bmi-tips-card h3{font-size:15px;font-weight:700;color:var(--text-primary);margin-bottom:12px}
+.bmi-tips-card ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.bmi-tips-card li{font-size:13.5px;color:var(--text-secondary);padding-left:20px;position:relative;line-height:1.5}
+.bmi-tips-card li::before{content:'✓';position:absolute;left:0;color:var(--secondary);font-weight:700}
+.bmi-note{background:#F0F4FF;border:1px solid #C7D2FE;border-radius:var(--radius-sm);padding:14px 16px;display:flex;gap:10px}
+.bmi-note p{font-size:12.5px;color:#3730A3;line-height:1.6}
+.result-placeholder{background:white;border-radius:var(--radius-lg);padding:48px 36px;box-shadow:var(--shadow-sm);border:1px solid var(--border);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.placeholder-steps{margin-top:16px;display:flex;flex-direction:column;gap:8px;width:100%;max-width:280px}
+.pstep{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-secondary);text-align:left}
+.pstep span{width:24px;height:24px;border-radius:50%;background:var(--secondary);color:white;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+@media(max-width:1024px){.bmi-layout{grid-template-columns:1fr}.bmi-result-panel{position:static}}
+@media(max-width:640px){.bmi-input-panel{padding:20px}.form-row{grid-template-columns:1fr}}
+`;
+
+const BMI_CATEGORIES=[
+  {range:'Below 18.5',label:'Underweight',color:'#3B82F6',bg:'#EFF6FF',tips:['Eat nutrient-dense foods','Include healthy fats like avocado & nuts','Do resistance training to build muscle','Consult a nutritionist for a meal plan']},
+  {range:'18.5 – 24.9',label:'Normal Weight',color:'#10B981',bg:'#F0FDF4',tips:['Maintain your balanced diet','Exercise 150 minutes per week','Get regular health screenings','Prioritize quality sleep']},
+  {range:'25.0 – 29.9',label:'Overweight',color:'#F59E0B',bg:'#FFFBEB',tips:['Reduce processed food and sugary drinks','Walk 30 minutes daily','Increase vegetable and protein intake','Track your calorie intake mindfully']},
+  {range:'30.0 – 34.9',label:'Obese Class I',color:'#F97316',bg:'#FFF7ED',tips:['Consult a doctor or dietitian','Start with low-impact exercise like swimming','Set small, achievable weight loss goals','Avoid crash diets — aim for gradual loss']},
+  {range:'35.0 – 39.9',label:'Obese Class II',color:'#EF4444',bg:'#FEF2F2',tips:['Medical supervision is recommended','Focus on diet quality, not just calories','Consider joining a weight management program','Monitor blood pressure and blood sugar']},
+  {range:'Above 40.0',label:'Obese Class III',color:'#DC2626',bg:'#FEF2F2',tips:['Seek medical care promptly','Work with a multidisciplinary health team','Discuss all treatment options with your doctor','Mental health support can aid the journey']}
+];
+
+function getCategory(bmi){
+  if(bmi<18.5)return BMI_CATEGORIES[0];
+  if(bmi<25)return BMI_CATEGORIES[1];
+  if(bmi<30)return BMI_CATEGORIES[2];
+  if(bmi<35)return BMI_CATEGORIES[3];
+  if(bmi<40)return BMI_CATEGORIES[4];
+  return BMI_CATEGORIES[5];
+}
+
+function BMICalculator(){
+  const[unit,setUnit]=React.useState('metric');
+  const[height,setHeight]=React.useState('');
+  const[weight,setWeight]=React.useState('');
+  const[heightFt,setHeightFt]=React.useState('');
+  const[heightIn,setHeightIn]=React.useState('');
+  const[result,setResult]=React.useState(null);
+
+  const isMetric=unit==='metric';
+
+  const calculate=()=>{
+    let bmi;
+    if(isMetric){
+      const h=parseFloat(height)/100,w=parseFloat(weight);
+      if(!h||!w||h<=0||w<=0)return;
+      bmi=w/(h*h);
+    }else{
+      const ti=(parseFloat(heightFt)*12)+parseFloat(heightIn||0),w=parseFloat(weight);
+      if(!ti||!w||ti<=0||w<=0)return;
+      bmi=(w/(ti*ti))*703;
+    }
+    if(isNaN(bmi)||bmi<=0)return;
+    setResult(Math.round(bmi*10)/10);
+  };
+
+  const reset=()=>{setHeight('');setWeight('');setHeightFt('');setHeightIn('');setResult(null);};
+  const cat=result?getCategory(result):null;
+  const needleAngle=result?Math.min(Math.max(((result-10)/40)*180,0),180):0;
+  const nx=100+70*Math.cos((needleAngle-180)*Math.PI/180);
+  const ny=100+70*Math.sin((needleAngle-180)*Math.PI/180);
+
+  let minW,maxW;
+  if(result){
+    if(isMetric){const h=parseFloat(height)/100;if(h){minW=Math.round(18.5*h*h);maxW=Math.round(24.9*h*h);}}
+    else{const ti=(parseFloat(heightFt)*12)+parseFloat(heightIn||0);if(ti){minW=Math.round((18.5*ti*ti)/703);maxW=Math.round((24.9*ti*ti)/703);}}
+  }
+
+  return(
+    <div className="page-container">
+      <style>{BMI_STYLES}</style>
+      <div className="page-header fade-in">
+        <div className="page-header-icon" style={{background:'linear-gradient(135deg,#F0FDF4,#DCFCE7)'}}>⚖️</div>
+        <div><h1>BMI Calculator</h1><p>Calculate your Body Mass Index and understand your weight status.</p></div>
+      </div>
+      <div className="bmi-layout">
+        <div className="bmi-input-panel fade-in">
+          <h2>Enter Your Details</h2>
+          <div className="unit-toggle">
+            <button className={`unit-btn${isMetric?' active':''}`} onClick={()=>{setUnit('metric');reset();}}>Metric (cm / kg)</button>
+            <button className={`unit-btn${!isMetric?' active':''}`} onClick={()=>{setUnit('imperial');reset();}}>Imperial (ft / lbs)</button>
+          </div>
+          <div className="bmi-form">
+            {isMetric?(
+              <div className="form-group">
+                <label>Height (cm) <span className="required">*</span></label>
+                <input type="number" min="50" max="300" placeholder="e.g. 175" value={height} onChange={e=>setHeight(e.target.value)}/>
+              </div>
+            ):(
+              <div className="form-group">
+                <label>Height <span className="required">*</span></label>
+                <div className="form-row">
+                  <input type="number" min="1" max="9" placeholder="ft" value={heightFt} onChange={e=>setHeightFt(e.target.value)}/>
+                  <input type="number" min="0" max="11" placeholder="in" value={heightIn} onChange={e=>setHeightIn(e.target.value)}/>
+                </div>
+              </div>
+            )}
+            <div className="form-group">
+              <label>Weight ({isMetric?'kg':'lbs'}) <span className="required">*</span></label>
+              <input type="number" min="1" max="500" placeholder={isMetric?'e.g. 70':'e.g. 154'} value={weight} onChange={e=>setWeight(e.target.value)}/>
+            </div>
+            <button className="calc-btn" onClick={calculate}>⚖️ Calculate BMI</button>
+            {result&&<button className="reset-btn-bmi" onClick={reset}>Reset</button>}
+          </div>
+          <div className="bmi-scale-ref">
+            <h3>BMI Categories</h3>
+            <div className="scale-list">
+              {BMI_CATEGORIES.map((c,i)=>(
+                <div key={i} className="scale-item" style={cat&&cat.label===c.label?{background:c.bg,outline:`1.5px solid ${c.color}40`}:{}}>
+                  <span className="scale-dot" style={{background:c.color}}></span>
+                  <span className="scale-label">{c.label}</span>
+                  <span className="scale-range">{c.range}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="bmi-result-panel">
+          {result&&cat?(
+            <div className="result-content fade-in">
+              <div className="gauge-wrap">
+                <div className="gauge">
+                  <svg viewBox="0 0 200 110" className="gauge-svg">
+                    <path d="M 10 100 A 90 90 0 0 1 36 36" stroke="#3B82F6" strokeWidth="14" fill="none" strokeLinecap="round" opacity=".85"/>
+                    <path d="M 36 36 A 90 90 0 0 1 100 10" stroke="#10B981" strokeWidth="14" fill="none" strokeLinecap="round" opacity=".85"/>
+                    <path d="M 100 10 A 90 90 0 0 1 164 36" stroke="#F59E0B" strokeWidth="14" fill="none" strokeLinecap="round" opacity=".85"/>
+                    <path d="M 164 36 A 90 90 0 0 1 185 80" stroke="#F97316" strokeWidth="14" fill="none" strokeLinecap="round" opacity=".85"/>
+                    <path d="M 185 80 A 90 90 0 0 1 190 100" stroke="#EF4444" strokeWidth="14" fill="none" strokeLinecap="round" opacity=".85"/>
+                    <line x1="100" y1="100" x2={nx} y2={ny} stroke={cat.color} strokeWidth="3" strokeLinecap="round"/>
+                    <circle cx="100" cy="100" r="6" fill={cat.color}/>
+                  </svg>
+                  <div className="gauge-value" style={{color:cat.color}}>{result}</div>
+                  <div className="gauge-label">Your BMI</div>
+                </div>
+              </div>
+              <div className="category-card" style={{background:cat.bg,border:`2px solid ${cat.color}30`}}>
+                <span className="category-badge" style={{background:cat.color}}>{cat.label}</span>
+                <p className="category-desc">
+                  {cat.label==='Normal Weight'?'Great! You are in the healthy weight range. Maintain it with balanced diet and regular exercise.':
+                   cat.label==='Underweight'?'You may need to gain weight. Talk to a healthcare provider about a healthy nutrition plan.':
+                   'Consider lifestyle changes with guidance from a healthcare professional.'}
+                </p>
+              </div>
+              {minW&&maxW&&(
+                <div className="healthy-range">
+                  <span style={{fontSize:'28px'}}>🎯</span>
+                  <div>
+                    <strong>Healthy Weight Range</strong>
+                    <p>For your height: {minW}–{maxW} {isMetric?'kg':'lbs'}</p>
+                  </div>
+                </div>
+              )}
+              <div className="bmi-tips-card">
+                <h3>💡 Personalized Tips</h3>
+                <ul>{cat.tips.map((t,i)=><li key={i}>{t}</li>)}</ul>
+              </div>
+              <div className="bmi-note">
+                <span>ℹ️</span>
+                <p>BMI is a screening tool, not a diagnostic measure. It doesn't account for muscle mass, bone density, age, or distribution of fat. Consult a healthcare provider for a comprehensive assessment.</p>
+              </div>
+            </div>
+          ):(
+            <div className="result-placeholder fade-in">
+              <span style={{fontSize:'56px'}}>⚖️</span>
+              <h3 style={{fontSize:'18px',fontWeight:'700',color:'var(--text-primary)'}}>Your BMI results will appear here</h3>
+              <p style={{fontSize:'14px',color:'var(--text-secondary)'}}>Fill in your height and weight, then click "Calculate BMI"</p>
+              <div className="placeholder-steps">
+                <div className="pstep"><span>1</span>Choose metric or imperial units</div>
+                <div className="pstep"><span>2</span>Enter your height and weight</div>
+                <div className="pstep"><span>3</span>Get your BMI and health insights</div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// ═══════════════════════════════════════
+// HEALTH TIPS
+// ═══════════════════════════════════════
+const TIPS_STYLES=`
+.tips-tabs{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap}
+.tips-tab{display:flex;align-items:center;gap:8px;padding:10px 20px;border:1.5px solid var(--border);border-radius:20px;background:white;font-size:14px;font-weight:500;color:var(--text-secondary);transition:all .2s}
+.tips-tab:hover{border-color:var(--primary);color:var(--primary)}
+.tips-cat-header{display:flex;align-items:center;gap:16px;border:1px solid;border-radius:var(--radius);padding:20px 24px;margin-bottom:28px}
+.tips-cat-icon{font-size:36px}
+.tips-cat-header h2{font-size:20px;font-weight:700;margin-bottom:2px}
+.tips-cat-header p{font-size:13px;color:var(--text-secondary)}
+.tips-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px}
+.tip-card{background:white;border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow-sm);border:1px solid var(--border);cursor:pointer;transition:all .25s}
+.tip-card:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.tip-card-top{display:flex;align-items:flex-start;gap:14px;margin-bottom:10px}
+.tip-icon-wrap{width:48px;height:48px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tip-icon{font-size:24px}
+.tip-content{flex:1}
+.tip-tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+.tip-title{font-size:15px;font-weight:700;color:var(--text-primary);line-height:1.3}
+.tip-toggle{font-size:11px;color:var(--text-muted);flex-shrink:0;margin-top:4px}
+.tip-preview{font-size:13px;color:var(--text-secondary);line-height:1.6}
+.tip-body{border-top:1px solid var(--border);padding-top:14px;margin-top:4px}
+.tip-text{font-size:14px;color:var(--text-secondary);line-height:1.7}
+.tips-action-row{display:flex;justify-content:center;margin-bottom:28px}
+.expand-all-btn{background:white;border:2px solid;padding:11px 24px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;transition:all .2s}
+.tips-all-expanded{display:flex;flex-direction:column;gap:12px;margin-bottom:28px}
+.tip-full-card{background:white;border-radius:var(--radius);padding:20px 24px;box-shadow:var(--shadow-sm);border-left:4px solid;animation:fadeIn .3s ease forwards}
+.tip-full-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:20px}
+.tip-full-header h3{font-size:15px;font-weight:700;color:var(--text-primary)}
+.tip-full-card p{font-size:14px;color:var(--text-secondary);line-height:1.7}
+.weekly-challenge{margin-bottom:20px}
+.challenge-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:10px}
+.challenge-card{border-radius:var(--radius-lg);padding:28px 32px;display:flex;gap:24px;align-items:flex-start}
+.challenge-icon-big{font-size:48px;flex-shrink:0}
+.challenge-body h3{font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:8px}
+.challenge-body p{font-size:14px;color:var(--text-secondary);line-height:1.6;margin-bottom:16px}
+.challenge-steps{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.challenge-step{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-secondary)}
+.day-badge{color:white;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;flex-shrink:0}
+.accept-btn{padding:11px 24px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;border:2px solid;background:transparent;transition:all .25s}
+.accept-btn.accepted{color:white!important;border-color:transparent!important}
+@media(max-width:768px){.tips-grid{grid-template-columns:1fr}.challenge-card{flex-direction:column;gap:16px;padding:20px}}
+@media(max-width:480px){.tips-tab span:last-child{display:none}.tips-tab{padding:10px;border-radius:50%;width:44px;height:44px;justify-content:center}}
+`;
+
+const TIP_CATEGORIES=[
+  {key:'nutrition',label:'Nutrition',icon:'🥗',color:'#10B981',bg:'#F0FDF4',border:'#BBF7D0'},
+  {key:'exercise',label:'Exercise',icon:'🏃',color:'#2563EB',bg:'#EFF6FF',border:'#BFDBFE'},
+  {key:'sleep',label:'Sleep',icon:'🌙',color:'#8B5CF6',bg:'#F5F3FF',border:'#DDD6FE'},
+  {key:'hydration',label:'Hydration',icon:'💧',color:'#0EA5E9',bg:'#F0F9FF',border:'#BAE6FD'}
+];
+
+const CHALLENGES={
+  nutrition:{icon:'🌈',title:'7-Day Rainbow Challenge',desc:'Eat at least one fruit or vegetable of each color every day this week.',steps:['Monday: Add spinach to breakfast','Wednesday: Snack on berries','Friday: Try a new vegetable you haven\'t eaten before']},
+  exercise:{icon:'👟',title:'10K Steps Daily',desc:'Hit 10,000 steps every day this week. Use your phone\'s health app or a pedometer to track your progress.',steps:['Take the stairs instead of the elevator','Walk during your lunch break','Take a 15-minute evening walk after dinner']},
+  sleep:{icon:'😴',title:'Consistent Bedtime Week',desc:'Go to bed and wake up at the same time every day — including the weekend. See how you feel by day 7.',steps:['Set a fixed bedtime alarm tonight','No screens 1 hour before bed','Keep your bedroom cool and dark']},
+  hydration:{icon:'💧',title:'8 Glasses Daily',desc:'Drink exactly 8 glasses (2 liters) of water every day this week. Track each glass as you drink it.',steps:['Start each morning with a full glass','Set hourly reminders on your phone','Drink a glass before every meal']}
+};
+
+function HealthTips(){
+  const[activeCategory,setActiveCategory]=React.useState('nutrition');
+  const[expanded,setExpanded]=React.useState(null);
+  const[expandAll,setExpandAll]=React.useState(false);
+  const[accepted,setAccepted]=React.useState(false);
+
+  const cat=TIP_CATEGORIES.find(c=>c.key===activeCategory);
+  const tips=HEALTH_TIPS[activeCategory];
+  const challenge=CHALLENGES[activeCategory];
+
+  return(
+    <div className="page-container">
+      <style>{TIPS_STYLES}</style>
+      <div className="page-header fade-in">
+        <div className="page-header-icon" style={{background:'linear-gradient(135deg,#FFFBEB,#FEF3C7)'}}>💡</div>
+        <div><h1>Daily Health Tips</h1><p>Science-backed guidance for nutrition, exercise, sleep, and hydration.</p></div>
+      </div>
+      <div className="tips-tabs fade-in">
+        {TIP_CATEGORIES.map(c=>(
+          <button key={c.key} className="tips-tab"
+            style={activeCategory===c.key?{background:c.bg,borderColor:c.border,color:c.color,fontWeight:'600'}:{}}
+            onClick={()=>{setActiveCategory(c.key);setExpanded(null);setExpandAll(false);setAccepted(false);}}>
+            <span style={{fontSize:'18px'}}>{c.icon}</span><span>{c.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="tips-cat-header fade-in" style={{background:cat.bg,borderColor:cat.border}}>
+        <span className="tips-cat-icon">{cat.icon}</span>
+        <div>
+          <h2 style={{color:cat.color}}>{cat.label} Tips</h2>
+          <p>{tips.length} evidence-based tips for a healthier lifestyle</p>
+        </div>
+      </div>
+      <div className="tips-grid">
+        {tips.map((tip,i)=>(
+          <div key={tip.id} className="tip-card fade-in" style={{animationDelay:`${i*.07}s`}} onClick={()=>setExpanded(expanded===tip.id?null:tip.id)}>
+            <div className="tip-card-top">
+              <div className="tip-icon-wrap" style={{background:cat.bg,border:`1px solid ${cat.border}`}}>
+                <span className="tip-icon">{tip.icon}</span>
+              </div>
+              <div className="tip-content">
+                <span className="tip-tag" style={{background:cat.bg,color:cat.color,borderColor:cat.border}}>{cat.label}</span>
+                <h3 className="tip-title">{tip.title}</h3>
+              </div>
+              <span className="tip-toggle">{expanded===tip.id?'▲':'▼'}</span>
+            </div>
+            {expanded===tip.id?(
+              <div className="tip-body slide-in"><p className="tip-text">{tip.tip}</p></div>
+            ):(
+              <p className="tip-preview">{tip.tip.substring(0,90)}...</p>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="tips-action-row fade-in">
+        <button className="expand-all-btn" style={{borderColor:cat.color,color:cat.color}}
+          onClick={()=>setExpandAll(!expandAll)}>
+          {expandAll?'📌 Collapse All':'📋 Expand All Tips'}
+        </button>
+      </div>
+      {expandAll&&(
+        <div className="tips-all-expanded fade-in">
+          {tips.map((tip,i)=>(
+            <div key={tip.id} className="tip-full-card" style={{borderLeftColor:cat.color,animationDelay:`${i*.05}s`}}>
+              <div className="tip-full-header"><span>{tip.icon}</span><h3>{tip.title}</h3></div>
+              <p>{tip.tip}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="weekly-challenge fade-in">
+        <div className="challenge-label">🏆 This Week's Challenge</div>
+        <div className="challenge-card" style={{background:cat.bg}}>
+          <span className="challenge-icon-big">{challenge.icon}</span>
+          <div className="challenge-body">
+            <h3>{challenge.title}</h3>
+            <p>{challenge.desc}</p>
+            <div className="challenge-steps">
+              {challenge.steps.map((s,i)=>(
+                <div key={i} className="challenge-step">
+                  <span className="day-badge" style={{background:cat.color}}>Day {[1,3,5][i]}</span>
+                  <span>{s}</span>
+                </div>
+              ))}
+            </div>
+            <button className={`accept-btn${accepted?' accepted':''}`}
+              style={accepted?{background:cat.color,borderColor:cat.color}:{borderColor:cat.color,color:cat.color}}
+              onClick={()=>setAccepted(!accepted)}>
+              {accepted?'✓ Challenge Accepted!':'Accept Challenge'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// ═══════════════════════════════════════
+// MEDICINE REMINDER
+// ═══════════════════════════════════════
+const MED_STYLES=`
+.med-stats{display:flex;align-items:center;gap:20px;background:white;border-radius:var(--radius);padding:20px 28px;margin-bottom:24px;box-shadow:var(--shadow-sm);border:1px solid var(--border);flex-wrap:wrap}
+.med-stat{display:flex;align-items:center;gap:12px;flex:1;min-width:100px}
+.ms-icon{font-size:32px}
+.ms-value{font-size:28px;font-weight:800;color:var(--text-primary);line-height:1}
+.ms-label{font-size:12px;color:var(--text-muted);font-weight:500}
+.add-med-btn{margin-left:auto;display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#8B5CF6,#7C3AED);color:white;border:none;padding:12px 24px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(139,92,246,.3);transition:all .25s;flex-shrink:0}
+.add-med-btn:hover{transform:translateY(-2px)}
+.toast-success{background:#F0FDF4;border:1px solid #BBF7D0;color:#15803D;padding:14px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;margin-bottom:20px;text-align:center}
+.med-form-card{background:white;border-radius:var(--radius-lg);padding:32px;box-shadow:var(--shadow-lg);border:1px solid #DDD6FE;margin-bottom:28px}
+.med-form-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.med-form-header h2{font-size:18px;font-weight:700;color:var(--text-primary)}
+.close-form-btn{background:var(--bg);border:1px solid var(--border);color:var(--text-secondary);width:32px;height:32px;border-radius:50%;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.close-form-btn:hover{background:#FEF2F2;border-color:var(--danger);color:var(--danger)}
+.med-form{display:flex;flex-direction:column;gap:16px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:13px;font-weight:600;color:var(--text-secondary)}
+.form-group input,.form-group select,.form-group textarea{padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;color:var(--text-primary);background:var(--bg);outline:none;transition:border-color .2s;resize:vertical}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#8B5CF6;background:white}
+.field-error{font-size:12px;color:var(--danger);font-weight:500}
+.color-picker{display:flex;gap:8px;flex-wrap:wrap}
+.color-dot{width:28px;height:28px;border-radius:50%;border:3px solid transparent;transition:all .2s;flex-shrink:0;cursor:pointer}
+.color-dot:hover{transform:scale(1.2)}
+.color-dot.sel-dot{border-color:white;box-shadow:0 0 0 3px rgba(0,0,0,.3);transform:scale(1.15)}
+.form-actions{display:flex;gap:12px;margin-top:4px}
+.submit-btn{flex:1;background:linear-gradient(135deg,#8B5CF6,#7C3AED);color:white;border:none;padding:13px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;transition:all .25s}
+.submit-btn:hover{opacity:.9}
+.cancel-btn-med{background:white;border:1.5px solid var(--border);color:var(--text-secondary);padding:13px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;transition:all .2s}
+.cancel-btn-med:hover{border-color:var(--danger);color:var(--danger)}
+.reminders-section{margin-bottom:24px}
+.section-title{font-size:18px;font-weight:700;color:var(--text-primary);margin-bottom:16px}
+.empty-state-med{background:white;border-radius:var(--radius);padding:48px;text-align:center;border:2px dashed var(--border)}
+.empty-state-med span{font-size:48px;display:block;margin-bottom:12px}
+.empty-state-med p{font-size:15px;color:var(--text-secondary)}
+.reminders-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.reminder-card{background:white;border-radius:var(--radius);box-shadow:var(--shadow-sm);border:1px solid var(--border);overflow:hidden;transition:all .25s;display:flex}
+.reminder-card:hover{box-shadow:var(--shadow);transform:translateY(-3px)}
+.reminder-card.inactive{opacity:.65}
+.reminder-color-bar{width:5px;flex-shrink:0}
+.reminder-body{flex:1;padding:20px}
+.reminder-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:8px}
+.reminder-name-wrap{display:flex;align-items:center;gap:10px}
+.reminder-type-emoji{font-size:28px}
+.reminder-name{font-size:16px;font-weight:700;color:var(--text-primary);line-height:1.2}
+.reminder-dose-text{font-size:12px;color:var(--text-muted);font-weight:500}
+.toggle-switch{position:relative;flex-shrink:0;cursor:pointer;display:block}
+.toggle-switch input{display:none}
+.toggle-track{display:block;width:44px;height:24px;background:var(--border);border-radius:12px;position:relative;transition:background .25s}
+.toggle-track::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;background:white;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .25s}
+.toggle-active .toggle-track::after{transform:translateX(20px)}
+.reminder-details{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.detail-chip{display:flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--text-secondary);font-weight:500}
+.reminder-notes-text{font-size:12.5px;color:var(--text-secondary);background:var(--bg);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:12px;line-height:1.4}
+.reminder-actions{display:flex;gap:8px;align-items:center}
+.edit-btn{background:none;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:6px 12px;font-size:12px;font-weight:500;color:var(--primary);transition:all .2s}
+.edit-btn:hover{background:#EFF6FF;border-color:var(--primary)}
+.delete-btn-med{background:none;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:6px 12px;font-size:12px;font-weight:500;color:var(--danger);transition:all .2s}
+.delete-btn-med:hover{background:#FEF2F2;border-color:var(--danger)}
+.delete-confirm-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--danger)}
+.confirm-yes{background:var(--danger);color:white;border:1.5px solid var(--danger);padding:4px 10px;border-radius:var(--radius-sm);font-size:12px;font-weight:600}
+.confirm-no{background:white;color:var(--text-secondary);border:1.5px solid var(--border);padding:4px 10px;border-radius:var(--radius-sm);font-size:12px;font-weight:600}
+.med-disclaimer{display:flex;align-items:flex-start;gap:10px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:var(--radius-sm);padding:14px 18px;font-size:13px;color:#92400E;line-height:1.6}
+@media(max-width:768px){.med-stats{flex-wrap:wrap}.add-med-btn{width:100%;justify-content:center;margin-left:0}.reminders-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.med-form-card{padding:20px}}
+`;
+
+const MEDICINE_TYPES=['💊 Tablet','💉 Injection','🧴 Syrup','🫁 Inhaler','👁️ Eye drops','👃 Nasal spray','🩹 Patch','💧 Drops'];
+const FREQUENCIES=['Once daily','Twice daily','Three times daily','Every 4 hours','Every 6 hours','Every 8 hours','Weekly','As needed'];
+const MEAL_TIMES=['Before meal','With meal','After meal','No preference'];
+const COLORS=['#2563EB','#10B981','#8B5CF6','#F59E0B','#EF4444','#0EA5E9','#EC4899','#059669'];
+const SAMPLE_MEDS=[
+  {id:1,name:'Metformin',type:'💊 Tablet',dose:'500mg',time:'08:00',frequency:'Twice daily',meal:'With meal',notes:'For diabetes management',active:true,color:'#2563EB'},
+  {id:2,name:'Lisinopril',type:'💊 Tablet',dose:'10mg',time:'09:00',frequency:'Once daily',meal:'No preference',notes:'Blood pressure medication',active:true,color:'#10B981'},
+  {id:3,name:'Vitamin D3',type:'💊 Tablet',dose:'1000 IU',time:'12:00',frequency:'Once daily',meal:'With meal',notes:'Supplement',active:false,color:'#F59E0B'}
+];
+
+function MedicineReminder(){
+  const[reminders,setReminders]=React.useState(SAMPLE_MEDS);
+  const[showForm,setShowForm]=React.useState(false);
+  const[editId,setEditId]=React.useState(null);
+  const[form,setForm]=React.useState({name:'',type:'💊 Tablet',dose:'',time:'',frequency:'Once daily',meal:'No preference',notes:'',color:'#2563EB'});
+  const[errors,setErrors]=React.useState({});
+  const[saved,setSaved]=React.useState(false);
+  const[delConfirm,setDelConfirm]=React.useState(null);
+
+  const validate=()=>{
+    const e={};
+    if(!form.name.trim())e.name='Required';
+    if(!form.dose.trim())e.dose='Required';
+    if(!form.time)e.time='Required';
+    setErrors(e);return Object.keys(e).length===0;
+  };
+
+  const handleSubmit=e=>{
+    e.preventDefault();if(!validate())return;
+    if(editId){
+      setReminders(p=>p.map(r=>r.id===editId?{...form,id:editId,active:r.active}:r));setEditId(null);
+    }else{
+      setReminders(p=>[...p,{...form,id:Date.now(),active:true}]);
+    }
+    setSaved(true);setTimeout(()=>setSaved(false),2500);setShowForm(false);
+    setForm({name:'',type:'💊 Tablet',dose:'',time:'',frequency:'Once daily',meal:'No preference',notes:'',color:'#2563EB'});setErrors({});
+  };
+
+  const handleEdit=r=>{
+    setForm({name:r.name,type:r.type,dose:r.dose,time:r.time,frequency:r.frequency,meal:r.meal,notes:r.notes||'',color:r.color});
+    setEditId(r.id);setShowForm(true);window.scrollTo({top:0,behavior:'smooth'});
+  };
+
+  const cancelForm=()=>{setShowForm(false);setEditId(null);setForm({name:'',type:'💊 Tablet',dose:'',time:'',frequency:'Once daily',meal:'No preference',notes:'',color:'#2563EB'});setErrors({});};
+
+  return(
+    <div className="page-container">
+      <style>{MED_STYLES}</style>
+      <div className="page-header fade-in">
+        <div className="page-header-icon" style={{background:'linear-gradient(135deg,#F5F3FF,#EDE9FE)'}}>💊</div>
+        <div><h1>Medicine Reminders</h1><p>Manage your medication schedule and never miss a dose.</p></div>
+      </div>
+      <div className="med-stats fade-in">
+        <div className="med-stat"><span className="ms-icon">💊</span><div><div className="ms-value">{reminders.length}</div><div className="ms-label">Total Medicines</div></div></div>
+        <div className="med-stat"><span className="ms-icon">✅</span><div><div className="ms-value" style={{color:'#10B981'}}>{reminders.filter(r=>r.active).length}</div><div className="ms-label">Active</div></div></div>
+        <div className="med-stat"><span className="ms-icon">⏸️</span><div><div className="ms-value" style={{color:'#94A3B8'}}>{reminders.filter(r=>!r.active).length}</div><div className="ms-label">Paused</div></div></div>
+        <button className="add-med-btn" onClick={()=>{setShowForm(true);setEditId(null);}}>
+          <span style={{fontSize:'20px',fontWeight:'300'}}>+</span> Add Reminder
+        </button>
+      </div>
+      {saved&&<div className="toast-success fade-in">✅ Reminder {editId?'updated':'added'} successfully!</div>}
+      {showForm&&(
+        <div className="med-form-card fade-in">
+          <div className="med-form-header">
+            <h2>{editId?'✏️ Edit Reminder':'➕ New Medicine Reminder'}</h2>
+            <button className="close-form-btn" onClick={cancelForm}>✕</button>
+          </div>
+          <form className="med-form" onSubmit={handleSubmit}>
+            <div className="form-row" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'16px'}}>
+              <div className="form-group">
+                <label>Medicine Name <span style={{color:'var(--danger)'}}>*</span></label>
+                <input type="text" placeholder="e.g. Aspirin" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
+                {errors.name&&<span className="field-error">{errors.name}</span>}
+              </div>
+              <div className="form-group">
+                <label>Medicine Type</label>
+                <select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}>
+                  {MEDICINE_TYPES.map(t=><option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="form-row" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'16px'}}>
+              <div className="form-group">
+                <label>Dose <span style={{color:'var(--danger)'}}>*</span></label>
+                <input type="text" placeholder="e.g. 500mg" value={form.dose} onChange={e=>setForm({...form,dose:e.target.value})}/>
+                {errors.dose&&<span className="field-error">{errors.dose}</span>}
+              </div>
+              <div className="form-group">
+                <label>Time <span style={{color:'var(--danger)'}}>*</span></label>
+                <input type="time" value={form.time} onChange={e=>setForm({...form,time:e.target.value})}/>
+                {errors.time&&<span className="field-error">{errors.time}</span>}
+              </div>
+            </div>
+            <div className="form-row" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'16px'}}>
+              <div className="form-group">
+                <label>Frequency</label>
+                <select value={form.frequency} onChange={e=>setForm({...form,frequency:e.target.value})}>
+                  {FREQUENCIES.map(f=><option key={f} value={f}>{f}</option>)}
+                </select>
+              </div>
+              <div className="form-group">
+                <label>With Meal</label>
+                <select value={form.meal} onChange={e=>setForm({...form,meal:e.target.value})}>
+                  {MEAL_TIMES.map(m=><option key={m} value={m}>{m}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="form-group">
+              <label>Notes (optional)</label>
+              <textarea placeholder="Any special instructions..." value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} rows="2"/>
+            </div>
+            <div className="form-group">
+              <label>Color Label</label>
+              <div className="color-picker">
+                {COLORS.map(c=>(
+                  <button key={c} type="button" className={`color-dot${form.color===c?' sel-dot':''}`}
+                    style={{background:c}} onClick={()=>setForm({...form,color:c})}/>
+                ))}
+              </div>
+            </div>
+            <div className="form-actions">
+              <button type="submit" className="submit-btn">{editId?'💾 Save Changes':'➕ Add Reminder'}</button>
+              <button type="button" className="cancel-btn-med" onClick={cancelForm}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+      <div className="reminders-section">
+        <h2 className="section-title fade-in">Your Reminders</h2>
+        {reminders.length===0?(
+          <div className="empty-state-med fade-in"><span>💊</span><p>No medicine reminders yet. Add your first one above!</p></div>
+        ):(
+          <div className="reminders-grid">
+            {reminders.map((r,i)=>(
+              <div key={r.id} className={`reminder-card fade-in${!r.active?' inactive':''}`} style={{animationDelay:`${i*.07}s`}}>
+                <div className="reminder-color-bar" style={{background:r.color}}></div>
+                <div className="reminder-body">
+                  <div className="reminder-top">
+                    <div className="reminder-name-wrap">
+                      <span className="reminder-type-emoji">{r.type.split(' ')[0]}</span>
+                      <div>
+                        <div className="reminder-name">{r.name}</div>
+                        <div className="reminder-dose-text">{r.dose}</div>
+                      </div>
+                    </div>
+                    <label className={`toggle-switch${r.active?' toggle-active':''}`}>
+                      <input type="checkbox" checked={r.active} onChange={()=>setReminders(p=>p.map(x=>x.id===r.id?{...x,active:!x.active}:x))}/>
+                      <span className="toggle-track" style={r.active?{background:r.color}:{}}></span>
+                    </label>
+                  </div>
+                  <div className="reminder-details">
+                    <div className="detail-chip"><span>🕐</span><span>{formatTime(r.time)}</span></div>
+                    <div className="detail-chip"><span>🔄</span><span>{r.frequency}</span></div>
+                    <div className="detail-chip"><span>🍽️</span><span>{r.meal}</span></div>
+                  </div>
+                  {r.notes&&<p className="reminder-notes-text">📝 {r.notes}</p>}
+                  <div className="reminder-actions">
+                    <button className="edit-btn" onClick={()=>handleEdit(r)}>✏️ Edit</button>
+                    {delConfirm===r.id?(
+                      <div className="delete-confirm-row">
+                        <span>Delete?</span>
+                        <button className="confirm-yes" onClick={()=>{setReminders(p=>p.filter(x=>x.id!==r.id));setDelConfirm(null);}}>Yes</button>
+                        <button className="confirm-no" onClick={()=>setDelConfirm(null)}>No</button>
+                      </div>
+                    ):(
+                      <button className="delete-btn-med" onClick={()=>setDelConfirm(r.id)}>🗑️ Delete</button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="med-disclaimer fade-in">
+        <span>⚠️</span>
+        <p>Always follow your doctor's prescription. Do not change your medication schedule without consulting a healthcare professional.</p>
+      </div>
+    </div>
+  );
+}
+
+
+// ═══════════════════════════════════════
+// APPOINTMENT BOOKING
+// ═══════════════════════════════════════
+const APT_STYLES=`
+.booking-success{background:linear-gradient(135deg,#F0FDF4,#DCFCE7);border:1px solid #BBF7D0;border-radius:var(--radius);padding:20px 24px;display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.booking-success>span{font-size:36px}
+.booking-success strong{font-size:15px;color:#15803D;display:block;margin-bottom:2px}
+.booking-success p{font-size:13px;color:#166534}
+.booking-steps{display:flex;align-items:center;margin-bottom:28px;background:white;border-radius:var(--radius);padding:16px 24px;box-shadow:var(--shadow-sm);border:1px solid var(--border)}
+.step-item{display:flex;align-items:center;gap:10px}
+.step-circle{width:32px;height:32px;border-radius:50%;background:var(--bg);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--text-muted);transition:all .3s;flex-shrink:0}
+.step-item.sactive .step-circle{background:var(--primary);border-color:var(--primary);color:white}
+.step-item.sdone .step-circle{background:var(--secondary);border-color:var(--secondary);color:white}
+.step-label{font-size:14px;font-weight:500;color:var(--text-secondary)}
+.step-item.sactive .step-label{color:var(--primary);font-weight:600}
+.step-item.sdone .step-label{color:var(--secondary)}
+.step-line{flex:1;height:2px;background:var(--border);margin:0 16px;transition:background .3s}
+.step-line.filled{background:var(--secondary)}
+.apt-layout{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:start}
+.step-panel{background:white;border-radius:var(--radius-lg);padding:32px;box-shadow:var(--shadow);border:1px solid var(--border)}
+.step-panel-header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.step-panel-header h2{font-size:20px;font-weight:700;color:var(--text-primary)}
+.apt-count-badge{margin-left:auto;background:#F0FDF4;color:var(--secondary);font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid #BBF7D0}
+.back-btn{background:var(--bg);border:1px solid var(--border);color:var(--text-secondary);padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;transition:all .2s}
+.back-btn:hover{border-color:var(--primary);color:var(--primary)}
+.spec-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+.spec-btn{padding:6px 12px;border:1.5px solid var(--border);border-radius:20px;background:white;font-size:12px;font-weight:500;color:var(--text-secondary);transition:all .2s}
+.spec-btn:hover{border-color:var(--primary);color:var(--primary)}
+.spec-btn.spec-active{background:var(--primary);border-color:var(--primary);color:white;font-weight:600}
+.doctors-grid{display:grid;grid-template-columns:1fr;gap:10px;max-height:400px;overflow-y:auto;padding-right:4px;margin-bottom:20px}
+.doctor-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all .2s;position:relative}
+.doctor-card:hover:not(.doc-unavailable){border-color:var(--primary);background:#EFF6FF}
+.doctor-card.doc-selected{border-color:var(--primary);background:#EFF6FF}
+.doctor-card.doc-unavailable{opacity:.5;cursor:not-allowed}
+.doc-avatar{font-size:36px;flex-shrink:0}
+.doc-info{flex:1}
+.doc-info h3{font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:2px}
+.doc-info p{font-size:12px;color:var(--text-secondary)}
+.avail-badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;flex-shrink:0}
+.avail-yes{color:var(--secondary);background:#F0FDF4;border:1px solid #BBF7D0}
+.avail-no{color:var(--text-muted);background:var(--bg)}
+.sel-check{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:var(--primary);color:white;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.next-step-btn{width:100%;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:white;border:none;padding:14px;border-radius:var(--radius-sm);font-size:15px;font-weight:600;box-shadow:0 4px 16px rgba(37,99,235,.3);transition:all .25s}
+.next-step-btn:hover:not(:disabled){transform:translateY(-2px)}
+.next-step-btn:disabled{opacity:.4;cursor:not-allowed}
+.sdp{display:flex;align-items:center;gap:14px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:24px}
+.sdp-avatar{font-size:36px}
+.sdp strong{font-size:15px;color:var(--text-primary);display:block}
+.sdp span{font-size:13px;color:var(--text-secondary)}
+.change-doc-btn{margin-left:auto;background:white;border:1px solid #BFDBFE;color:var(--primary);padding:7px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;transition:all .2s}
+.change-doc-btn:hover{background:var(--primary);color:white}
+.apt-form{display:flex;flex-direction:column;gap:24px}
+.form-section{border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px}
+.form-section-title{font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.time-slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.time-slot{padding:8px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:white;font-size:13px;font-weight:500;color:var(--text-secondary);transition:all .2s}
+.time-slot:hover{border-color:var(--primary);color:var(--primary);background:#EFF6FF}
+.time-slot.ts-sel{background:var(--primary);border-color:var(--primary);color:white;font-weight:600}
+.book-btn{width:100%;background:linear-gradient(135deg,#EF4444,#DC2626);color:white;border:none;padding:15px;border-radius:var(--radius-sm);font-size:15px;font-weight:600;box-shadow:0 4px 16px rgba(239,68,68,.3);transition:all .25s}
+.book-btn:hover{transform:translateY(-2px)}
+.upcoming-panel{background:white;border-radius:var(--radius-lg);padding:28px;box-shadow:var(--shadow);border:1px solid var(--border);position:sticky;top:88px}
+.upcoming-panel>h2{font-size:18px;font-weight:700;color:var(--text-primary);margin-bottom:16px}
+.appointments-list{display:flex;flex-direction:column;gap:12px}
+.apt-card{border-radius:var(--radius);padding:16px;border:1px solid var(--border);transition:box-shadow .2s}
+.apt-card:hover{box-shadow:var(--shadow-sm)}
+.apt-confirmed{border-left:4px solid var(--secondary)}
+.apt-pending{border-left:4px solid var(--accent)}
+.apt-cancelled{border-left:4px solid #94A3B8;opacity:.65}
+.apt-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.apt-avatar{font-size:36px}
+.apt-info h3{font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:2px}
+.apt-info p{font-size:12px;color:var(--text-secondary);margin-bottom:4px}
+.apt-status-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px}
+.status-confirmed{background:#F0FDF4;color:#15803D;border:1px solid #BBF7D0}
+.status-pending{background:#FFFBEB;color:#92400E;border:1px solid #FDE68A}
+.status-cancelled{background:#F8FAFC;color:#64748B;border:1px solid #E2E8F0}
+.apt-details{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.apt-detail{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-secondary)}
+.apt-actions{display:flex;gap:8px}
+.cancel-apt-btn{background:none;border:1px solid var(--border);color:var(--danger);padding:6px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;transition:all .2s}
+.cancel-apt-btn:hover{background:#FEF2F2;border-color:var(--danger)}
+.remove-apt-btn{background:none;border:1px solid var(--border);color:var(--text-muted);padding:6px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;width:100%;transition:all .2s}
+.remove-apt-btn:hover{background:var(--bg)}
+.del-confirm-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--danger);flex-wrap:wrap}
+.empty-state-apt{text-align:center;padding:32px 16px;color:var(--text-muted)}
+.empty-state-apt span{font-size:36px;display:block;margin-bottom:8px}
+.empty-state-apt p{font-size:14px}
+@media(max-width:1024px){.apt-layout{grid-template-columns:1fr}.upcoming-panel{position:static}}
+@media(max-width:640px){.step-panel{padding:20px}.step-label{display:none}.booking-steps{padding:12px 16px}}
+`;
+
+const APT_TYPES=['General Consultation','Follow-up Visit','Specialist Referral','Preventive Checkup','Emergency Consultation','Lab Test Review'];
+const SAMPLE_APTS=[
+  {id:1,doctor:'Dr. Sarah Mitchell',specialty:'General Physician',date:'2026-12-05',time:'10:00 AM',type:'General Consultation',status:'confirmed',avatar:'👩‍⚕️'},
+  {id:2,doctor:'Dr. James Anderson',specialty:'Cardiologist',date:'2026-12-12',time:'2:30 PM',type:'Follow-up Visit',status:'pending',avatar:'👨‍⚕️'}
+];
+
+function Appointment(){
+  const[appointments,setAppointments]=React.useState(SAMPLE_APTS);
+  const[step,setStep]=React.useState(1);
+  const[selDoc,setSelDoc]=React.useState(null);
+  const[form,setForm]=React.useState({date:'',time:'',type:'',firstName:'',lastName:'',phone:'',email:'',reason:''});
+  const[errors,setErrors]=React.useState({});
+  const[booked,setBooked]=React.useState(false);
+  const[cancelConfirm,setCancelConfirm]=React.useState(null);
+  const[filterSpec,setFilterSpec]=React.useState('All');
+
+  const specialties=['All',...new Set(DOCTORS.map(d=>d.specialty))];
+  const filteredDocs=filterSpec==='All'?DOCTORS:DOCTORS.filter(d=>d.specialty===filterSpec);
+
+  const validate=()=>{
+    const e={};
+    if(!form.firstName.trim())e.firstName='Required';
+    if(!form.lastName.trim())e.lastName='Required';
+    if(!form.date)e.date='Please select a date';
+    if(!form.time)e.time='Please select a time slot';
+    if(!form.type)e.type='Please select type';
+    if(!form.phone.trim())e.phone='Required';
+    if(form.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))e.email='Invalid email';
+    setErrors(e);return Object.keys(e).length===0;
+  };
+
+  const handleBook=e=>{
+    e.preventDefault();if(!validate())return;
+    setAppointments(p=>[...p,{id:Date.now(),doctor:selDoc.name,specialty:selDoc.specialty,date:form.date,time:form.time,type:form.type,status:'confirmed',avatar:selDoc.avatar,patientName:`${form.firstName} ${form.lastName}`}]);
+    setBooked(true);setStep(1);setSelDoc(null);
+    setForm({date:'',time:'',type:'',firstName:'',lastName:'',phone:'',email:'',reason:''});setErrors({});
+    setTimeout(()=>setBooked(false),4000);
+  };
+
+  return(
+    <div className="page-container">
+      <style>{APT_STYLES}</style>
+      <div className="page-header fade-in">
+        <div className="page-header-icon" style={{background:'linear-gradient(135deg,#FFF1F2,#FFE4E6)'}}>📅</div>
+        <div><h1>Book Appointment</h1><p>Schedule a consultation with our experienced healthcare professionals.</p></div>
+      </div>
+      {booked&&(
+        <div className="booking-success fade-in">
+          <span>🎉</span>
+          <div><strong>Appointment Booked Successfully!</strong><p>You'll receive a confirmation shortly. Please arrive 10 minutes early.</p></div>
+        </div>
+      )}
+      {!booked&&(
+        <div className="booking-steps fade-in">
+          <div className={`step-item${step===1?' sactive':''}${selDoc&&step!==1?' sdone':''}`}>
+            <div className="step-circle">{selDoc&&step!==1?'✓':'1'}</div>
+            <span className="step-label">Select Doctor</span>
+          </div>
+          <div className={`step-line${step===2?' filled':''}`}></div>
+          <div className={`step-item${step===2?' sactive':''}`}>
+            <div className="step-circle">2</div>
+            <span className="step-label">Book Appointment</span>
+          </div>
+        </div>
+      )}
+      <div className="apt-layout">
+        {step===1&&(
+          <div className="step-panel fade-in">
+            <div className="step-panel-header">
+              <h2>Choose a Doctor</h2>
+              <span className="apt-count-badge">{filteredDocs.filter(d=>d.available).length} available</span>
+            </div>
+            <div className="spec-filter">
+              {specialties.map(s=>(
+                <button key={s} className={`spec-btn${filterSpec===s?' spec-active':''}`} onClick={()=>setFilterSpec(s)}>{s}</button>
+              ))}
+            </div>
+            <div className="doctors-grid">
+              {filteredDocs.map(doc=>(
+                <div key={doc.id} className={`doctor-card${!doc.available?' doc-unavailable':''}${selDoc?.id===doc.id?' doc-selected':''}`}
+                  onClick={()=>doc.available&&setSelDoc(doc)}>
+                  <span className="doc-avatar">{doc.avatar}</span>
+                  <div className="doc-info"><h3>{doc.name}</h3><p>{doc.specialty}</p></div>
+                  <span className={`avail-badge${doc.available?' avail-yes':' avail-no'}`}>{doc.available?'● Available':'○ Unavailable'}</span>
+                  {selDoc?.id===doc.id&&<div className="sel-check">✓</div>}
+                </div>
+              ))}
+            </div>
+            <button className="next-step-btn" disabled={!selDoc} onClick={()=>setStep(2)}>Continue →</button>
+          </div>
+        )}
+        {step===2&&selDoc&&(
+          <div className="step-panel fade-in">
+            <div className="step-panel-header">
+              <button className="back-btn" onClick={()=>setStep(1)}>← Back</button>
+              <h2>Fill Appointment Details</h2>
+            </div>
+            <div className="sdp">
+              <span className="sdp-avatar">{selDoc.avatar}</span>
+              <div><strong>{selDoc.name}</strong><span>{selDoc.specialty}</span></div>
+              <button className="change-doc-btn" onClick={()=>setStep(1)}>Change</button>
+            </div>
+            <form className="apt-form" onSubmit={handleBook}>
+              <div className="form-section">
+                <div className="form-section-title">👤 Patient Information</div>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'14px',marginBottom:'14px'}}>
+                  <div className="form-group">
+                    <label>First Name <span style={{color:'var(--danger)'}}>*</span></label>
+                    <input type="text" placeholder="John" value={form.firstName} onChange={e=>setForm({...form,firstName:e.target.value})}
+                      style={{padding:'11px 14px',border:'1.5px solid var(--border)',borderRadius:'var(--radius-sm)',fontSize:'14px',outline:'none',background:'var(--bg)'}}/>
+                    {errors.firstName&&<span className="field-error">{errors.firstName}</span>}
+                  </div>
+                  <div className="form-group">
+                    <label>Last Name <span style={{color:'var(--danger)'}}>*</span></label>
+                    <input type="text" placeholder="Doe" value={form.lastName} onChange={e=>setForm({...form,lastName:e.target.value})}
+                      style={{padding:'11px 14px',border:'1.5px solid var(--border)',borderRadius:'var(--radius-sm)',fontSize:'14px',outline:'none',background:'var(--bg)'}}/>
+                    {errors.lastName&&<span className="field-error">{errors.lastName}</span>}
+                  </div>
+                </div>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'14px'}}>
+                  <div className="form-group">
+                    <label>Phone <span style={{color:'var(--danger)'}}>*</span></label>
+                    <input type="tel" placeholder="+1 (555) 000-0000" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}
+                      style={{padding:'11px 14px',border:'1.5px solid var(--border)',borderRadius:'var(--radius-sm)',fontSize:'14px',outline:'none',background:'var(--bg)'}}/>
+                    {errors.phone&&<span className="field-error">{errors.phone}</span>}
+                  </div>
+                  <div className="form-group">
+                    <label>Email (optional)</label>
+                    <input type="email" placeholder="john@example.com" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}
+                      style={{padding:'11px 14px',border:'1.5px solid var(--border)',borderRadius:'var(--radius-sm)',fontSize:'14px',outline:'none',background:'var(--bg)'}}/>
+                    {errors.email&&<span className="field-error">{errors.email}</span>}
+                  </div>
+                </div>
+              </div>
+              <div className="form-section">
+                <div className="form-section-title">📅 Appointment Details</div>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'14px',marginBottom:'14px'}}>
+                  <div className="form-group">
+                    <label>Date <span style={{color:'var(--danger)'}}>*</span></label>
+                    <input type="date" min={todayStr()} value={form.date} onChange={e=>setForm({...form,date:e.target.value})}
+                      style={{padding:'11px 14px',border:'1.5px solid var(--border)',borderRadius:'var(--radius-sm)',fontSize:'14px',outline:'none',background:'var(--bg)'}}/>
+                    {errors.date&&<span className="field-error">{errors.date}</span>}
+                  </div>
+                  <div className="form-group">
+                    <label>Appointment Type <span style={{color:'var(--danger)'}}>*</span></label>
+                    <select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}
+                      style={{padding:'11px 14px',border:'1.5px solid var(--border)',borderRadius:'var(--radius-sm)',fontSize:'14px',outline:'none',background:'var(--bg)'}}>
+                      <option value="">Select type...</option>
+                      {APT_TYPES.map(t=><option key={t} value={t}>{t}</option>)}
+                    </select>
+                    {errors.type&&<span className="field-error">{errors.type}</span>}
+                  </div>
+                </div>
+                <div className="form-group" style={{marginBottom:'14px'}}>
+                  <label>Select Time Slot <span style={{color:'var(--danger)'}}>*</span></label>
+                  <div className="time-slots">
+                    {TIME_SLOTS.map(t=>(
+                      <button key={t} type="button" className={`time-slot${form.time===t?' ts-sel':''}`} onClick={()=>setForm({...form,time:t})}>{t}</button>
+                    ))}
+                  </div>
+                  {errors.time&&<span className="field-error">{errors.time}</span>}
+                </div>
+                <div className="form-group">
+                  <label>Reason (optional)</label>
+                  <textarea rows="3" placeholder="Describe your symptoms or reason for the visit..." value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})}
+                    style={{padding:'11px 14px',border:'1.5px solid var(--border)',borderRadius:'var(--radius-sm)',fontSize:'14px',outline:'none',background:'var(--bg)',resize:'vertical'}}/>
+                </div>
+              </div>
+              <button type="submit" className="book-btn">📅 Confirm Appointment</button>
+            </form>
+          </div>
+        )}
+        <div className="upcoming-panel fade-in">
+          <h2>Your Appointments</h2>
+          {appointments.length===0?(
+            <div className="empty-state-apt"><span>📅</span><p>No appointments yet.</p></div>
+          ):(
+            <div className="appointments-list">
+              {appointments.map((apt,i)=>(
+                <div key={apt.id} className={`apt-card apt-${apt.status} fade-in`} style={{animationDelay:`${i*.07}s`}}>
+                  <div className="apt-top">
+                    <span className="apt-avatar">{apt.avatar}</span>
+                    <div className="apt-info">
+                      <h3>{apt.doctor}</h3>
+                      <p>{apt.specialty}</p>
+                      <span className={`apt-status-badge status-${apt.status}`}>
+                        {apt.status==='confirmed'?'✅ Confirmed':apt.status==='pending'?'⏳ Pending':'❌ Cancelled'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="apt-details">
+                    <div className="apt-detail"><span>📅</span><span>{formatDate(apt.date)}</span></div>
+                    <div className="apt-detail"><span>🕐</span><span>{apt.time}</span></div>
+                    <div className="apt-detail"><span>🏥</span><span>{apt.type}</span></div>
+                    {apt.patientName&&<div className="apt-detail"><span>👤</span><span>{apt.patientName}</span></div>}
+                  </div>
+                  {apt.status!=='cancelled'&&(
+                    <div className="apt-actions">
+                      {cancelConfirm===apt.id?(
+                        <div className="del-confirm-row">
+                          <span>Cancel?</span>
+                          <button className="confirm-yes" onClick={()=>{setAppointments(p=>p.map(a=>a.id===apt.id?{...a,status:'cancelled'}:a));setCancelConfirm(null);}}>Yes</button>
+                          <button className="confirm-no" onClick={()=>setCancelConfirm(null)}>No</button>
+                        </div>
+                      ):(
+                        <button className="cancel-apt-btn" onClick={()=>setCancelConfirm(apt.id)}>Cancel</button>
+                      )}
+                    </div>
+                  )}
+                  {apt.status==='cancelled'&&(
+                    <button className="remove-apt-btn" onClick={()=>setAppointments(p=>p.filter(a=>a.id!==apt.id))}>Remove</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// ═══════════════════════════════════════
+// APP ROOT
+// ═══════════════════════════════════════
+function App(){
+  const[activePage,setActivePage]=React.useState('home');
+  const pages={home:<Home setActivePage={setActivePage}/>,symptoms:<SymptomChecker/>,bmi:<BMICalculator/>,tips:<HealthTips/>,reminder:<MedicineReminder/>,appointment:<Appointment/>};
+  return(
+    <div>
+      <Navbar activePage={activePage} setActivePage={setActivePage}/>
+      <main>{pages[activePage]||pages.home}</main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
