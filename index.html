@@ -367,6 +367,8 @@ const FEATURES=[
   {id:'tips',icon:'💡',title:'Daily Health Tips',desc:'Expert tips for nutrition, exercise, sleep, and hydration.',color:'#FFFBEB',border:'#FDE68A',btnColor:'#F59E0B'},
   {id:'reminder',icon:'💊',title:'Medicine Reminder',desc:'Set reminders for your medications so you never miss a dose.',color:'#F5F3FF',border:'#DDD6FE',btnColor:'#8B5CF6'},
   {id:'appointment',icon:'📅',title:'Book Appointment',desc:'Schedule consultations with top specialists at your convenience.',color:'#FFF1F2',border:'#FECDD3',btnColor:'#EF4444'},
+  {id:'shop',icon:'🛒',title:'Health Shop',desc:'Buy vitamins, supplements and medical devices with plan discounts.',color:'#FFF7ED',border:'#FED7AA',btnColor:'#EA580C'},
+  {id:'subscription',icon:'💎',title:'Subscription Plans',desc:'Free, ₹199, and ₹399 plans with exclusive benefits and product discounts.',color:'#F5F3FF',border:'#DDD6FE',btnColor:'#7C3AED'},
 ];
 
 function Home({setActivePage}){
@@ -1628,15 +1630,736 @@ function Appointment(){
 }
 
 
+
 // ═══════════════════════════════════════
-// APP ROOT
+// API CONFIG & HELPERS
 // ═══════════════════════════════════════
+const API_BASE = 'http://localhost:4000/api';
+
+// Generate a stable session ID per browser tab
+function getSessionId(){
+  let sid = sessionStorage.getItem('medicare_sid');
+  if(!sid){ sid = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2); sessionStorage.setItem('medicare_sid', sid); }
+  return sid;
+}
+
+async function apiFetch(path, options={}){
+  const sid = getSessionId();
+  const opts = {
+    headers: { 'Content-Type':'application/json', 'X-Session-Id': sid, ...(options.headers||{}) },
+    ...options
+  };
+  const res = await fetch(API_BASE + path, opts);
+  const data = await res.json();
+  if(!res.ok) throw new Error(data.message || 'Request failed');
+  return data;
+}
+
+function fmtINR(n){ return '₹' + Number(n).toLocaleString('en-IN'); }
+
+// ═══════════════════════════════════════
+// SHOP PAGE
+// ═══════════════════════════════════════
+const SHOP_CSS = `
+.shop-topbar{display:flex;align-items:center;gap:12px;margin-bottom:28px;flex-wrap:wrap}
+.shop-search-wrap{flex:1;min-width:200px;position:relative}
+.shop-search-wrap input{width:100%;padding:11px 14px 11px 42px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;outline:none;background:var(--bg);transition:border-color .2s}
+.shop-search-wrap input:focus{border-color:var(--primary);background:white}
+.shop-search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none}
+.cart-fab{position:relative;display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:white;border:none;padding:11px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(37,99,235,.3);transition:all .25s;flex-shrink:0}
+.cart-fab:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(37,99,235,.4)}
+.cart-badge{position:absolute;top:-7px;right:-7px;background:var(--danger);color:white;font-size:10px;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid white}
+.cat-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.cat-btn{padding:7px 16px;border:1.5px solid var(--border);border-radius:20px;background:white;font-size:13px;font-weight:500;color:var(--text-secondary);transition:all .2s}
+.cat-btn:hover{border-color:var(--primary);color:var(--primary)}
+.cat-btn.cat-active{background:var(--primary);border-color:var(--primary);color:white;font-weight:600}
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;margin-bottom:40px}
+.product-card{background:white;border-radius:var(--radius);padding:22px;box-shadow:var(--shadow-sm);border:1px solid var(--border);transition:all .25s;display:flex;flex-direction:column;gap:12px;position:relative}
+.product-card:hover{transform:translateY(-5px);box-shadow:var(--shadow-lg)}
+.product-card.oos{opacity:.65}
+.prod-badge{position:absolute;top:14px;right:14px;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:white}
+.prod-icon{font-size:44px;margin-bottom:4px}
+.prod-name{font-size:15px;font-weight:700;color:var(--text-primary);line-height:1.3}
+.prod-cat{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.prod-desc{font-size:12.5px;color:var(--text-secondary);line-height:1.5;flex:1}
+.prod-unit{font-size:11px;color:var(--text-muted)}
+.prod-price-row{display:flex;align-items:baseline;gap:8px}
+.prod-price{font-size:20px;font-weight:800;color:var(--text-primary)}
+.prod-orig{font-size:13px;color:var(--text-muted);text-decoration:line-through}
+.prod-save{font-size:11px;font-weight:700;color:var(--secondary);background:#F0FDF4;padding:2px 7px;border-radius:20px}
+.prod-rating{font-size:12px;color:var(--text-secondary);display:flex;align-items:center;gap:5px}
+.stars{color:#F59E0B}
+.add-to-cart-btn{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:white;border:none;padding:10px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;transition:all .25s;width:100%}
+.add-to-cart-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,.3)}
+.add-to-cart-btn:disabled{background:#94A3B8;cursor:not-allowed}
+.oos-label{text-align:center;font-size:12px;font-weight:600;color:#94A3B8}
+.qty-ctrl{display:flex;align-items:center;gap:0;border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;width:100%}
+.qty-btn{width:36px;height:36px;border:none;background:var(--bg);font-size:18px;font-weight:300;color:var(--text-primary);transition:background .2s;flex-shrink:0}
+.qty-btn:hover{background:#DBEAFE;color:var(--primary)}
+.qty-num{flex:1;text-align:center;font-size:14px;font-weight:700;color:var(--text-primary)}
+
+/* CART DRAWER */
+.cart-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2000;animation:fadeIn .2s ease}
+.cart-drawer{position:fixed;top:0;right:0;height:100vh;width:min(420px,100vw);background:white;box-shadow:-8px 0 40px rgba(0,0,0,.15);display:flex;flex-direction:column;z-index:2001;animation:slideInRight .3s ease}
+@keyframes slideInRight{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.cart-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.cart-header h2{font-size:18px;font-weight:700;color:var(--text-primary)}
+.cart-close{background:var(--bg);border:1px solid var(--border);width:32px;height:32px;border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.cart-close:hover{background:#FEF2F2;border-color:var(--danger);color:var(--danger)}
+.cart-body{flex:1;overflow-y:auto;padding:16px 24px;display:flex;flex-direction:column;gap:12px}
+.cart-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--text-muted);padding:40px}
+.cart-empty span{font-size:56px}
+.cart-empty p{font-size:15px;text-align:center;line-height:1.5}
+.cart-item{display:flex;align-items:center;gap:14px;padding:14px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border)}
+.ci-icon{font-size:32px;flex-shrink:0}
+.ci-info{flex:1;min-width:0}
+.ci-name{font-size:13px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-unit{font-size:11px;color:var(--text-muted)}
+.ci-price{font-size:14px;font-weight:700;color:var(--primary)}
+.ci-qty{display:flex;align-items:center;gap:0;border:1.5px solid var(--border);border-radius:7px;overflow:hidden;background:white}
+.ci-qbtn{width:28px;height:28px;border:none;background:transparent;font-size:16px;font-weight:400;color:var(--text-secondary);transition:background .15s}
+.ci-qbtn:hover{background:#DBEAFE;color:var(--primary)}
+.ci-qnum{font-size:13px;font-weight:700;padding:0 6px;color:var(--text-primary)}
+.ci-remove{background:none;border:none;color:var(--text-muted);font-size:16px;padding:4px;transition:color .2s;flex-shrink:0}
+.ci-remove:hover{color:var(--danger)}
+.cart-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+.cart-summary-row{display:flex;justify-content:space-between;font-size:13px;color:var(--text-secondary)}
+.cart-summary-row.discount{color:var(--secondary);font-weight:600}
+.cart-summary-row.total{font-size:16px;font-weight:800;color:var(--text-primary);border-top:1px solid var(--border);padding-top:10px;margin-top:2px}
+.checkout-btn{background:linear-gradient(135deg,var(--secondary),#059669);color:white;border:none;padding:14px;border-radius:var(--radius-sm);font-size:15px;font-weight:700;box-shadow:0 4px 14px rgba(16,185,129,.3);transition:all .25s;width:100%}
+.checkout-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 20px rgba(16,185,129,.4)}
+.checkout-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* CHECKOUT MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn .2s}
+.modal-box{background:white;border-radius:var(--radius-lg);padding:32px;width:100%;max-width:480px;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto;animation:fadeIn .25s ease}
+.modal-box h2{font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:4px}
+.modal-box p{font-size:14px;color:var(--text-secondary);margin-bottom:20px}
+.modal-form{display:flex;flex-direction:column;gap:14px}
+.modal-input{padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;outline:none;transition:border-color .2s;background:var(--bg);width:100%}
+.modal-input:focus{border-color:var(--primary);background:white}
+.modal-actions{display:flex;gap:12px;margin-top:4px}
+.modal-confirm-btn{flex:1;background:linear-gradient(135deg,var(--secondary),#059669);color:white;border:none;padding:13px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;transition:all .25s}
+.modal-confirm-btn:hover{opacity:.9}
+.modal-cancel-btn{background:white;border:1.5px solid var(--border);color:var(--text-secondary);padding:13px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;transition:all .2s}
+.modal-cancel-btn:hover{border-color:var(--danger);color:var(--danger)}
+
+/* ORDER CONFIRMATION */
+.order-confirmed{text-align:center;padding:16px 0}
+.oc-icon{font-size:64px;display:block;margin-bottom:12px}
+.oc-id{font-size:12px;font-weight:600;color:var(--text-muted);background:var(--bg);padding:6px 14px;border-radius:20px;display:inline-block;margin-bottom:16px}
+.oc-items{background:var(--bg);border-radius:var(--radius-sm);padding:14px;text-align:left;margin-bottom:16px}
+.oc-item-row{display:flex;justify-content:space-between;font-size:13px;color:var(--text-secondary);padding:3px 0}
+.oc-item-row strong{color:var(--text-primary)}
+.oc-total-row{display:flex;justify-content:space-between;font-size:15px;font-weight:700;color:var(--text-primary);border-top:1px solid var(--border);padding-top:10px;margin-top:6px}
+.order-done-btn{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:white;border:none;padding:13px 28px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;margin-top:8px;transition:all .25s}
+.order-done-btn:hover{transform:translateY(-1px)}
+.sub-banner{background:linear-gradient(135deg,#F5F3FF,#EDE9FE);border:1px solid #DDD6FE;border-radius:var(--radius-sm);padding:12px 16px;font-size:13px;color:#6D28D9;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+@media(max-width:640px){
+  .products-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .product-card{padding:16px}
+  .prod-icon{font-size:36px}
+  .cart-drawer{width:100vw}
+}
+`;
+
+function Shop({ subStatus }) {
+  const [products, setProducts] = React.useState([]);
+  const [categories, setCategories] = React.useState(['All']);
+  const [activeCat, setActiveCat] = React.useState('All');
+  const [search, setSearch] = React.useState('');
+  const [cart, setCart] = React.useState({ items: [] });
+  const [summary, setSummary] = React.useState({ itemCount: 0, subtotal: 0, discountPct: 0, discountAmt: 0, total: 0 });
+  const [cartOpen, setCartOpen] = React.useState(false);
+  const [checkoutOpen, setCheckoutOpen] = React.useState(false);
+  const [checkoutForm, setCheckoutForm] = React.useState({ name: '', phone: '', address: '' });
+  const [checkoutErr, setCheckoutErr] = React.useState('');
+  const [order, setOrder] = React.useState(null);
+  const [loading, setLoading] = React.useState(true);
+  const [addingId, setAddingId] = React.useState(null);
+  const [toast, setToast] = React.useState(null);
+
+  const showToast = (msg, type='success') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 2800);
+  };
+
+  // Load products & cart
+  React.useEffect(() => {
+    setLoading(true);
+    Promise.all([
+      apiFetch('/products'),
+      apiFetch('/products/categories'),
+      apiFetch('/cart')
+    ]).then(([pd, cd, cd2]) => {
+      setProducts(pd.products);
+      setCategories(cd.categories);
+      setCart(cd2.cart);
+      setSummary(cd2.summary);
+    }).catch(() => showToast('Could not reach server. Is it running?', 'error'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const refreshCart = () =>
+    apiFetch('/cart').then(d => { setCart(d.cart); setSummary(d.summary); });
+
+  const handleAddToCart = async (productId, name) => {
+    setAddingId(productId);
+    try {
+      const d = await apiFetch('/cart/add', { method:'POST', body: JSON.stringify({ productId, quantity:1 }) });
+      setCart(d.cart); setSummary(d.summary);
+      showToast(`${name} added to cart 🛒`);
+    } catch(e) { showToast(e.message, 'error'); }
+    setAddingId(null);
+  };
+
+  const handleQtyChange = async (productId, qty) => {
+    try {
+      const d = await apiFetch('/cart/update', { method:'PUT', body: JSON.stringify({ productId, quantity: qty }) });
+      setCart(d.cart); setSummary(d.summary);
+    } catch(e) { showToast(e.message, 'error'); }
+  };
+
+  const handleRemove = async (productId) => {
+    try {
+      const d = await apiFetch(`/cart/remove/${productId}`, { method:'DELETE' });
+      setCart(d.cart); setSummary(d.summary);
+    } catch(e) { showToast(e.message, 'error'); }
+  };
+
+  const handleCheckout = async (e) => {
+    e.preventDefault();
+    setCheckoutErr('');
+    if (!checkoutForm.name.trim() || !checkoutForm.phone.trim()) {
+      setCheckoutErr('Name and phone are required.'); return;
+    }
+    try {
+      const d = await apiFetch('/orders/checkout', { method:'POST', body: JSON.stringify(checkoutForm) });
+      setOrder(d.order);
+      setCart({ items:[] }); setSummary({ itemCount:0, subtotal:0, discountPct:0, discountAmt:0, total:0 });
+      setCheckoutForm({ name:'', phone:'', address:'' });
+    } catch(e) { setCheckoutErr(e.message); }
+  };
+
+  // Filter products client-side (server also supports it, but this keeps it instant)
+  const filtered = products.filter(p => {
+    const matchCat = activeCat === 'All' || p.category === activeCat;
+    const matchSearch = !search || p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  const cartItem = (pid) => cart.items.find(i => i.productId === pid);
+
+  return (
+    <div className="page-container">
+      <style>{SHOP_CSS}</style>
+
+      {/* Toast */}
+      {toast && (
+        <div className="fade-in" style={{position:'fixed',bottom:'28px',right:'28px',zIndex:4000,background:toast.type==='error'?'#FEF2F2':'#F0FDF4',border:`1px solid ${toast.type==='error'?'#FECACA':'#BBF7D0'}`,color:toast.type==='error'?'#991B1B':'#15803D',padding:'14px 20px',borderRadius:'var(--radius-sm)',fontSize:'14px',fontWeight:'600',boxShadow:'var(--shadow-lg)',maxWidth:'320px'}}>
+          {toast.type==='error'?'❌':'✅'} {toast.msg}
+        </div>
+      )}
+
+      <div className="page-header fade-in">
+        <div className="page-header-icon" style={{background:'linear-gradient(135deg,#FFF7ED,#FFEDD5)'}}>🛒</div>
+        <div>
+          <h1>Health Shop</h1>
+          <p>Quality health products, supplements, and medical devices.</p>
+        </div>
+      </div>
+
+      {/* Subscription discount banner */}
+      {subStatus && subStatus.status === 'active' && subStatus.planId !== 'free' && (
+        <div className="sub-banner fade-in">
+          <span>🎉</span>
+          <span>Your <strong>{subStatus.planName}</strong> plan gives you <strong>{subStatus.planId==='premium'?'15%':'5%'} off</strong> all products automatically!</span>
+        </div>
+      )}
+
+      {/* Top bar */}
+      <div className="shop-topbar fade-in">
+        <div className="shop-search-wrap">
+          <span className="shop-search-icon">🔍</span>
+          <input type="text" placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)}/>
+        </div>
+        <button className="cart-fab" onClick={() => setCartOpen(true)}>
+          🛒 Cart
+          {summary.itemCount > 0 && <span className="cart-badge">{summary.itemCount}</span>}
+        </button>
+      </div>
+
+      {/* Category filter */}
+      <div className="cat-filter fade-in">
+        {categories.map(c => (
+          <button key={c} className={`cat-btn${activeCat===c?' cat-active':''}`} onClick={() => setActiveCat(c)}>{c}</button>
+        ))}
+      </div>
+
+      {/* Products Grid */}
+      {loading ? (
+        <div style={{textAlign:'center',padding:'60px',color:'var(--text-muted)',fontSize:'16px'}}>
+          <div style={{fontSize:'40px',marginBottom:'12px'}}>⏳</div>
+          Loading products...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div style={{textAlign:'center',padding:'60px',color:'var(--text-muted)'}}>
+          <div style={{fontSize:'48px',marginBottom:'12px'}}>📦</div>
+          <p style={{fontSize:'16px'}}>No products found.</p>
+        </div>
+      ) : (
+        <div className="products-grid">
+          {filtered.map((p, i) => {
+            const ci = cartItem(p.id);
+            const saving = p.originalPrice - p.price;
+            return (
+              <div key={p.id} className={`product-card fade-in${!p.inStock?' oos':''}`} style={{animationDelay:`${i*0.05}s`}}>
+                {p.badge && <span className="prod-badge" style={{background:p.badgeColor}}>{p.badge}</span>}
+                <span className="prod-icon">{p.icon}</span>
+                <div>
+                  <div className="prod-cat">{p.category}</div>
+                  <div className="prod-name">{p.name}</div>
+                </div>
+                <div className="prod-desc">{p.description}</div>
+                <div className="prod-unit">{p.unit}</div>
+                <div className="prod-price-row">
+                  <span className="prod-price">{fmtINR(p.price)}</span>
+                  <span className="prod-orig">{fmtINR(p.originalPrice)}</span>
+                  {saving > 0 && <span className="prod-save">Save {fmtINR(saving)}</span>}
+                </div>
+                <div className="prod-rating">
+                  <span className="stars">{'★'.repeat(Math.round(p.rating))}</span>
+                  <span>{p.rating} ({p.reviews.toLocaleString()})</span>
+                </div>
+                {!p.inStock ? (
+                  <div className="oos-label">Out of Stock</div>
+                ) : ci ? (
+                  <div className="qty-ctrl">
+                    <button className="qty-btn" onClick={() => handleQtyChange(p.id, ci.quantity - 1)}>−</button>
+                    <span className="qty-num">{ci.quantity}</span>
+                    <button className="qty-btn" onClick={() => handleQtyChange(p.id, ci.quantity + 1)}>+</button>
+                  </div>
+                ) : (
+                  <button
+                    className="add-to-cart-btn"
+                    disabled={addingId === p.id}
+                    onClick={() => handleAddToCart(p.id, p.name)}
+                  >
+                    {addingId === p.id ? '⏳ Adding...' : '🛒 Add to Cart'}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ── Cart Drawer ── */}
+      {cartOpen && (
+        <div className="cart-overlay" onClick={() => setCartOpen(false)}>
+          <div className="cart-drawer" onClick={e => e.stopPropagation()}>
+            <div className="cart-header">
+              <h2>🛒 Your Cart {summary.itemCount > 0 && <span style={{fontSize:'14px',color:'var(--text-muted)',fontWeight:'400'}}>({summary.itemCount} items)</span>}</h2>
+              <button className="cart-close" onClick={() => setCartOpen(false)}>✕</button>
+            </div>
+
+            <div className="cart-body">
+              {cart.items.length === 0 ? (
+                <div className="cart-empty">
+                  <span>🛒</span>
+                  <p>Your cart is empty.<br/>Add products from the shop!</p>
+                </div>
+              ) : (
+                cart.items.map(item => (
+                  <div key={item.productId} className="cart-item">
+                    <span className="ci-icon">{item.icon}</span>
+                    <div className="ci-info">
+                      <div className="ci-name">{item.name}</div>
+                      <div className="ci-unit">{item.unit}</div>
+                      <div className="ci-price">{fmtINR(item.price * item.quantity)}</div>
+                    </div>
+                    <div className="ci-qty">
+                      <button className="ci-qbtn" onClick={() => handleQtyChange(item.productId, item.quantity - 1)}>−</button>
+                      <span className="ci-qnum">{item.quantity}</span>
+                      <button className="ci-qbtn" onClick={() => handleQtyChange(item.productId, item.quantity + 1)}>+</button>
+                    </div>
+                    <button className="ci-remove" onClick={() => handleRemove(item.productId)} title="Remove">🗑️</button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {cart.items.length > 0 && (
+              <div className="cart-footer">
+                <div className="cart-summary-row"><span>Subtotal</span><span>{fmtINR(summary.subtotal)}</span></div>
+                {summary.discountPct > 0 && (
+                  <div className="cart-summary-row discount">
+                    <span>🎉 Plan Discount ({summary.discountPct}%)</span>
+                    <span>−{fmtINR(summary.discountAmt)}</span>
+                  </div>
+                )}
+                <div className="cart-summary-row total"><span>Total</span><span>{fmtINR(summary.total)}</span></div>
+                <button className="checkout-btn" onClick={() => { setCartOpen(false); setCheckoutOpen(true); }}>
+                  Proceed to Checkout →
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Checkout Modal ── */}
+      {checkoutOpen && !order && (
+        <div className="modal-overlay" onClick={() => setCheckoutOpen(false)}>
+          <div className="modal-box" onClick={e => e.stopPropagation()}>
+            <h2>🏥 Checkout</h2>
+            <p>Fill in your details to confirm your order.</p>
+            {/* Order summary */}
+            <div style={{background:'var(--bg)',borderRadius:'var(--radius-sm)',padding:'14px',marginBottom:'16px'}}>
+              {cart.items.map(it => (
+                <div key={it.productId} style={{display:'flex',justifyContent:'space-between',fontSize:'13px',color:'var(--text-secondary)',padding:'2px 0'}}>
+                  <span>{it.icon} {it.name} × {it.quantity}</span>
+                  <span>{fmtINR(it.price * it.quantity)}</span>
+                </div>
+              ))}
+              {summary.discountPct > 0 && (
+                <div style={{display:'flex',justifyContent:'space-between',fontSize:'13px',color:'var(--secondary)',fontWeight:'600',padding:'4px 0'}}>
+                  <span>🎉 Discount ({summary.discountPct}%)</span><span>−{fmtINR(summary.discountAmt)}</span>
+                </div>
+              )}
+              <div style={{display:'flex',justifyContent:'space-between',fontSize:'15px',fontWeight:'800',color:'var(--text-primary)',borderTop:'1px solid var(--border)',paddingTop:'10px',marginTop:'6px'}}>
+                <span>Total</span><span>{fmtINR(summary.total)}</span>
+              </div>
+            </div>
+            {checkoutErr && <div style={{background:'#FEF2F2',border:'1px solid #FECACA',borderRadius:'var(--radius-sm)',padding:'10px 14px',fontSize:'13px',color:'var(--danger)',marginBottom:'12px'}}>❌ {checkoutErr}</div>}
+            <form className="modal-form" onSubmit={handleCheckout}>
+              <input className="modal-input" type="text" placeholder="Full Name *" value={checkoutForm.name} onChange={e => setCheckoutForm({...checkoutForm, name:e.target.value})}/>
+              <input className="modal-input" type="tel" placeholder="Phone Number *" value={checkoutForm.phone} onChange={e => setCheckoutForm({...checkoutForm, phone:e.target.value})}/>
+              <input className="modal-input" type="text" placeholder="Delivery Address (optional)" value={checkoutForm.address} onChange={e => setCheckoutForm({...checkoutForm, address:e.target.value})}/>
+              <div className="modal-actions">
+                <button type="submit" className="modal-confirm-btn">✅ Confirm Order</button>
+                <button type="button" className="modal-cancel-btn" onClick={() => setCheckoutOpen(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Order Confirmation ── */}
+      {order && (
+        <div className="modal-overlay" onClick={() => { setOrder(null); setCheckoutOpen(false); }}>
+          <div className="modal-box" onClick={e => e.stopPropagation()}>
+            <div className="order-confirmed">
+              <span className="oc-icon">🎉</span>
+              <h2 style={{fontSize:'22px',fontWeight:'800',marginBottom:'4px'}}>Order Confirmed!</h2>
+              <p style={{color:'var(--text-secondary)',marginBottom:'12px'}}>Thank you, <strong>{order.customer?.name}</strong>! Your order has been placed successfully.</p>
+              <span className="oc-id">{order.orderId}</span>
+              <div className="oc-items">
+                {order.items.map(it => (
+                  <div key={it.productId} className="oc-item-row">
+                    <span>{it.icon} {it.name} × {it.quantity}</span>
+                    <strong>{fmtINR(it.price * it.quantity)}</strong>
+                  </div>
+                ))}
+                {order.discountPct > 0 && (
+                  <div className="oc-item-row" style={{color:'var(--secondary)',fontWeight:'600'}}>
+                    <span>🎉 Discount ({order.discountPct}%)</span>
+                    <strong>−{fmtINR(order.discountAmt)}</strong>
+                  </div>
+                )}
+                <div className="oc-total-row"><span>Total Paid</span><span>{fmtINR(order.total)}</span></div>
+              </div>
+              <p style={{fontSize:'13px',color:'var(--text-muted)',marginBottom:'16px'}}>📦 Expected delivery: 3–5 business days</p>
+              <button className="order-done-btn" onClick={() => { setOrder(null); setCheckoutOpen(false); }}>Continue Shopping</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════
+// SUBSCRIPTION PAGE
+// ═══════════════════════════════════════
+const SUB_CSS = `
+.sub-page-top{background:linear-gradient(135deg,#F5F3FF,#EDE9FE);border:1px solid #DDD6FE;border-radius:var(--radius-lg);padding:36px 40px;text-align:center;margin-bottom:36px}
+.sub-page-top h2{font-size:28px;font-weight:800;color:#4C1D95;margin-bottom:8px}
+.sub-page-top p{font-size:15px;color:#6D28D9;max-width:520px;margin:0 auto}
+.plans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-bottom:36px}
+.plan-card{background:white;border-radius:var(--radius-lg);padding:32px 28px;box-shadow:var(--shadow-sm);border:2px solid var(--border);transition:all .25s;display:flex;flex-direction:column;gap:16px;position:relative}
+.plan-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg)}
+.plan-card.popular{border-color:#8B5CF6;box-shadow:0 8px 32px rgba(139,92,246,.18)}
+.popular-badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#8B5CF6,#7C3AED);color:white;font-size:11px;font-weight:700;padding:4px 16px;border-radius:20px;white-space:nowrap}
+.plan-name{font-size:20px;font-weight:800;color:var(--text-primary)}
+.plan-price{font-size:36px;font-weight:800;line-height:1}
+.plan-period{font-size:13px;color:var(--text-muted);font-weight:400}
+.plan-features{display:flex;flex-direction:column;gap:8px;flex:1}
+.plan-feat{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;color:var(--text-secondary);line-height:1.4}
+.plan-feat .feat-tick{flex-shrink:0;font-size:14px}
+.plan-limit{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--text-muted)}
+.plan-limit .lim-x{flex-shrink:0}
+.plan-divider{height:1px;background:var(--border)}
+.plan-btn{padding:13px;border-radius:var(--radius-sm);font-size:14px;font-weight:700;border:2px solid;transition:all .25s;width:100%;margin-top:auto}
+.plan-btn.plan-btn-active{color:white;border-color:transparent}
+.plan-btn.plan-btn-outline{background:white;transition:all .25s}
+.plan-btn.plan-btn-outline:hover{color:white;border-color:transparent}
+.current-sub-card{background:white;border-radius:var(--radius-lg);padding:28px 32px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:28px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.csc-icon{font-size:48px;flex-shrink:0}
+.csc-info{flex:1}
+.csc-title{font-size:18px;font-weight:700;color:var(--text-primary);margin-bottom:4px}
+.csc-detail{font-size:13px;color:var(--text-secondary);line-height:1.6}
+.csc-status{display:inline-block;font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;margin-bottom:4px}
+.sub-cancel-btn{background:white;border:1.5px solid var(--border);color:var(--danger);padding:10px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;transition:all .2s;flex-shrink:0}
+.sub-cancel-btn:hover{background:#FEF2F2;border-color:var(--danger)}
+.sub-toast{padding:14px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;margin-bottom:20px;text-align:center;animation:fadeIn .3s}
+.sub-toast.ok{background:#F0FDF4;border:1px solid #BBF7D0;color:#15803D}
+.sub-toast.err{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B}
+@media(max-width:900px){.plans-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.sub-page-top{padding:24px 20px}.current-sub-card{flex-direction:column;text-align:center}.csc-info{text-align:left}}
+`;
+
+function Subscriptions({ onSubChange }) {
+  const [plans, setPlans] = React.useState([]);
+  const [currentSub, setCurrentSub] = React.useState(null);
+  const [loading, setLoading] = React.useState(true);
+  const [busy, setBusy] = React.useState(null);
+  const [toast, setToast] = React.useState(null);
+  const [cancelConfirm, setCancelConfirm] = React.useState(false);
+
+  const showToast = (msg, type='ok') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  React.useEffect(() => {
+    setLoading(true);
+    Promise.all([
+      apiFetch('/subscriptions/plans'),
+      apiFetch('/subscriptions/current')
+    ]).then(([pd, sd]) => {
+      setPlans(pd.plans);
+      setCurrentSub(sd.subscription);
+    }).catch(() => showToast('Could not reach server.', 'err'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSubscribe = async (planId) => {
+    setBusy(planId);
+    try {
+      const d = await apiFetch('/subscriptions/subscribe', { method:'POST', body: JSON.stringify({ planId }) });
+      setCurrentSub(d.subscription);
+      showToast(d.message);
+      if (onSubChange) onSubChange(d.subscription);
+    } catch(e) { showToast(e.message, 'err'); }
+    setBusy(null);
+  };
+
+  const handleCancel = async () => {
+    setBusy('cancel');
+    try {
+      const d = await apiFetch('/subscriptions/cancel', { method:'DELETE' });
+      setCurrentSub(d.subscription);
+      showToast('Subscription cancelled successfully.');
+      if (onSubChange) onSubChange(null);
+    } catch(e) { showToast(e.message, 'err'); }
+    setBusy(null);
+    setCancelConfirm(false);
+  };
+
+  const isActive = (planId) => currentSub && currentSub.status === 'active' && currentSub.planId === planId;
+
+  return (
+    <div className="page-container">
+      <style>{SUB_CSS}</style>
+
+      <div className="page-header fade-in">
+        <div className="page-header-icon" style={{background:'linear-gradient(135deg,#F5F3FF,#EDE9FE)'}}>💎</div>
+        <div>
+          <h1>Subscription Plans</h1>
+          <p>Choose the plan that fits your health needs and unlock exclusive benefits.</p>
+        </div>
+      </div>
+
+      {toast && <div className={`sub-toast ${toast.type}`}>{toast.type==='ok'?'✅':'❌'} {toast.msg}</div>}
+
+      {/* Current plan banner */}
+      {currentSub && currentSub.status === 'active' && (
+        <div className="current-sub-card fade-in">
+          <span className="csc-icon">🏆</span>
+          <div className="csc-info">
+            <span className="csc-status" style={{background:'#F0FDF4',color:'#15803D'}}>✅ Active Plan</span>
+            <div className="csc-title">{currentSub.planName}</div>
+            <div className="csc-detail">
+              {currentSub.price > 0 ? `${fmtINR(currentSub.price)}/month` : 'Free forever'}<br/>
+              Activated: {new Date(currentSub.activatedAt).toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'})}<br/>
+              Renews: {new Date(currentSub.expiresAt).toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'})}
+            </div>
+          </div>
+          {currentSub.planId !== 'free' && (
+            !cancelConfirm ? (
+              <button className="sub-cancel-btn" onClick={() => setCancelConfirm(true)}>Cancel Plan</button>
+            ) : (
+              <div style={{display:'flex',flexDirection:'column',gap:'8px',alignItems:'center'}}>
+                <span style={{fontSize:'13px',color:'var(--text-secondary)',fontWeight:'500'}}>Are you sure?</span>
+                <div style={{display:'flex',gap:'8px'}}>
+                  <button style={{background:'var(--danger)',color:'white',border:'none',padding:'8px 14px',borderRadius:'var(--radius-sm)',fontSize:'12px',fontWeight:'600'}} onClick={handleCancel}>Yes, Cancel</button>
+                  <button style={{background:'white',border:'1.5px solid var(--border)',color:'var(--text-secondary)',padding:'8px 14px',borderRadius:'var(--radius-sm)',fontSize:'12px'}} onClick={() => setCancelConfirm(false)}>Keep Plan</button>
+                </div>
+              </div>
+            )
+          )}
+        </div>
+      )}
+
+      {/* Hero */}
+      <div className="sub-page-top fade-in">
+        <h2>💎 Unlock Your Health Potential</h2>
+        <p>Get unlimited access to symptom checks, appointments, medicine reminders, and exclusive product discounts.</p>
+      </div>
+
+      {loading ? (
+        <div style={{textAlign:'center',padding:'60px',color:'var(--text-muted)'}}>
+          <div style={{fontSize:'40px',marginBottom:'12px'}}>⏳</div>Loading plans...
+        </div>
+      ) : (
+        <div className="plans-grid">
+          {plans.map((plan, i) => (
+            <div key={plan.id} className={`plan-card fade-in${plan.popular?' popular':''}`} style={{animationDelay:`${i*0.1}s`}}>
+              {plan.popular && <span className="popular-badge">⭐ Most Popular</span>}
+              <div>
+                <div className="plan-name" style={{color:plan.color}}>{plan.name}</div>
+                <div>
+                  <span className="plan-price" style={{color:plan.color}}>{plan.priceLabel}</span>
+                  <span className="plan-period">/{plan.period}</span>
+                </div>
+              </div>
+              <div className="plan-divider"/>
+              <div className="plan-features">
+                {plan.features.map((f, j) => (
+                  <div key={j} className="plan-feat">
+                    <span className="feat-tick" style={{color:plan.color}}>✓</span>
+                    <span>{f}</span>
+                  </div>
+                ))}
+                {plan.limitations.map((l, j) => (
+                  <div key={j} className="plan-limit">
+                    <span className="lim-x">✗</span>
+                    <span>{l}</span>
+                  </div>
+                ))}
+              </div>
+              <button
+                className={`plan-btn${isActive(plan.id)?' plan-btn-active':' plan-btn-outline'}`}
+                style={isActive(plan.id)
+                  ? {background:`linear-gradient(135deg,${plan.color},${plan.color}CC)`}
+                  : {borderColor:plan.color,color:plan.color}
+                }
+                disabled={isActive(plan.id) || busy === plan.id}
+                onClick={() => !isActive(plan.id) && handleSubscribe(plan.id)}
+                onMouseEnter={e => { if(!isActive(plan.id)) { e.target.style.background=plan.color; e.target.style.color='white'; }}}
+                onMouseLeave={e => { if(!isActive(plan.id)) { e.target.style.background='white'; e.target.style.color=plan.color; }}}
+              >
+                {busy === plan.id ? '⏳ Activating...' :
+                 isActive(plan.id) ? '✓ Current Plan' :
+                 plan.price === 0 ? 'Get Started Free' : `Subscribe for ${plan.priceLabel}/mo`}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Comparison note */}
+      <div style={{background:'white',borderRadius:'var(--radius)',padding:'24px 28px',boxShadow:'var(--shadow-sm)',border:'1px solid var(--border)'}}>
+        <h3 style={{fontSize:'16px',fontWeight:'700',color:'var(--text-primary)',marginBottom:'12px'}}>📋 All Plans Include</h3>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:'10px'}}>
+          {['🔒 100% Private & Secure','📱 Mobile Friendly','🩺 Symptom Checker','⚖️ BMI Calculator','💡 Health Tips Library','🚫 No Hidden Fees'].map(f => (
+            <div key={f} style={{fontSize:'13.5px',color:'var(--text-secondary)',display:'flex',alignItems:'center',gap:'8px'}}>
+              <span style={{color:'var(--secondary)',fontWeight:'700',flexShrink:0}}>✓</span>{f}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════
+// APP ROOT  (updated with new nav items)
+// ═══════════════════════════════════════
+// Override NAV_ITEMS with the two new pages
+const NAV_ITEMS_FULL = [
+  {id:'home',        label:'Home',        icon:'🏠'},
+  {id:'symptoms',    label:'Symptoms',    icon:'🩺'},
+  {id:'bmi',         label:'BMI',         icon:'⚖️'},
+  {id:'tips',        label:'Health Tips', icon:'💡'},
+  {id:'reminder',    label:'Reminders',   icon:'💊'},
+  {id:'appointment', label:'Appointments',icon:'📅'},
+  {id:'shop',        label:'Shop',        icon:'🛒'},
+  {id:'subscription',label:'Plans',       icon:'💎'},
+];
+
+function NavbarFull({activePage, setActivePage}){
+  const[scrolled,setScrolled]=React.useState(false);
+  const[menuOpen,setMenuOpen]=React.useState(false);
+  React.useEffect(()=>{
+    const fn=()=>setScrolled(window.scrollY>10);
+    window.addEventListener('scroll',fn);return()=>window.removeEventListener('scroll',fn);
+  },[]);
+  const nav=id=>{setActivePage(id);setMenuOpen(false);window.scrollTo({top:0,behavior:'smooth'});};
+  return(
+    <header className={`navbar${scrolled?' scrolled':''}`}>
+      <div className="navbar-inner">
+        <div className="navbar-logo" onClick={()=>nav('home')}>
+          <span className="logo-icon">🏥</span>
+          <span className="logo-text">
+            <span className="logo-primary">MediCare</span>
+            <span className="logo-ai"> AI</span>
+          </span>
+        </div>
+        <nav className="navbar-links">
+          {NAV_ITEMS_FULL.map(item=>(
+            <button key={item.id} className={`nav-btn${activePage===item.id?' active':''}`} onClick={()=>nav(item.id)}>
+              <span className="nav-icon">{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="navbar-emergency"><span className="emergency-dot"></span>Emergency: 911</div>
+        <button className={`hamburger${menuOpen?' open':''}`} onClick={()=>setMenuOpen(!menuOpen)}>
+          <span/><span/><span/>
+        </button>
+      </div>
+      <div className={`mobile-menu${menuOpen?' open':''}`}>
+        {NAV_ITEMS_FULL.map(item=>(
+          <button key={item.id} className={`mobile-nav-btn${activePage===item.id?' active':''}`} onClick={()=>nav(item.id)}>
+            <span>{item.icon}</span><span>{item.label}</span>
+          </button>
+        ))}
+        <div className="mobile-emergency">🚨 Emergency: 911</div>
+      </div>
+    </header>
+  );
+}
+
 function App(){
   const[activePage,setActivePage]=React.useState('home');
-  const pages={home:<Home setActivePage={setActivePage}/>,symptoms:<SymptomChecker/>,bmi:<BMICalculator/>,tips:<HealthTips/>,reminder:<MedicineReminder/>,appointment:<Appointment/>};
+  const[subStatus,setSubStatus]=React.useState(null);
+
+  const pages={
+    home:        <Home setActivePage={setActivePage}/>,
+    symptoms:    <SymptomChecker/>,
+    bmi:         <BMICalculator/>,
+    tips:        <HealthTips/>,
+    reminder:    <MedicineReminder/>,
+    appointment: <Appointment/>,
+    shop:        <Shop subStatus={subStatus}/>,
+    subscription:<Subscriptions onSubChange={setSubStatus}/>
+  };
   return(
     <div>
-      <Navbar activePage={activePage} setActivePage={setActivePage}/>
+      <NavbarFull activePage={activePage} setActivePage={setActivePage}/>
       <main>{pages[activePage]||pages.home}</main>
     </div>
   );
